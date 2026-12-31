@@ -1,0 +1,88 @@
+<H1 align="center">Glyvor Launcher</H1>
+
+<p align="center"><img src="./branding/glyvor-wordmark.svg" width="520" alt="Glyvor Launcher"></p>
+
+<a href="./README.md">Readme in English</a>
+
+[![Android CI](https://github.com/void445632/GlyvorLauncher/actions/workflows/android.yml/badge.svg)](https://github.com/void445632/GlyvorLauncher/actions)
+[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/void445632/GlyvorLauncher)](https://github.com/void445632/GlyvorLauncher/actions)
+
+* Glyvor Launcher — это лаунчер Minecraft: Java Edition для Android с настраиваемым управлением, Java Runtime, графическими параметрами и системой игровых экземпляров.
+
+* Он может запускать почти любую версию Minecraft, позволяя устанваливать через .jar загрузчики модов такие как [Forge](https://files.minecraftforge.net/) и [Fabric](http://fabricmc.net/), и моды по типу [OptiFine](https://optifine.net).
+
+## Навигация
+- [Введение](#introduction)
+- [Как получить Glyvor Launcher](#getting-glyvor-launcher)
+- [Сборка](#building) 
+- [Текущие планы](#current-roadmap) 
+- [Лицензия](#license) 
+- [Внести свой вклад в проект](#contributing) 
+- [Благодарности & Сторонние компоненты и их лицензии](#credits--third-party-components-and-their-licenses-if-available)
+
+## Введение 
+* Glyvor Launcher — это лаунчер Minecraft: Java Edition для Android.
+* Лаунчер может запускать почти все доступные версии Minecraft в диапазоне от rd-132211 до снапшотов 26.x (включая версии Combat Test). 
+* Моддинг через Forge и Fabric так же поддерживается. 
+
+## Как получить Glyvor Launcher
+
+Получить копию Glyvor Launcher можно четырьмя способами:
+
+1. Можно скачать готовый билд с раздела [релизов](https://github.com/void445632/GlyvorLauncher/releases).
+
+2. Можно скачать тестовые сборки из [GitHub Actions](https://github.com/void445632/GlyvorLauncher/actions).
+
+3. Можно [собрать](#building) из исходного кода.
+## Сборка  
+* Скомпилируйте лаунчер (все необходимые компоненты скачаются автоматически)
+```
+./gradlew :app_mojo:assembleDebug
+```
+При сборке на Windows:
+* Замените `./gradlew` на `.\gradlew.bat`
+* Убедитесь, что у вас стоит symlink `mojoexec`, `sdl`, `glfw` в `app_mojo/src/main/jni/`
+
+## Текущие планы
+- [x] Система инстансов на замену профилям версий
+- [x] Поддержка 1.21.5 "из коробки"
+- [x] Импорт mrpack/CurseForge zip
+- [x] Графический backend: добавить поддержку Compute расширений
+- [ ] Графический backend: исправить проблемы с Create
+- [ ] Графический backend: использовать форматы с поддержкой Color Attachment для объектов фреймбуфера (FBO)
+- [ ] Менеджер модов/модпаков
+- [ ] Импорт инстансов формата MultiMC
+- [ ] Поддержка Vintage Story
+- [ ] Реализовать общий стандарт библиотек
+
+## Известные проблемы
+- Некоторые физические мышки могут иметь низкую скорость курсора
+- На Holy GL4ES большие алиасы текстур могут быть искажены (из-за чего в некоторых модпаках могут быть растянутые или излишне квадратные текстуры)
+- Скорее всего есть ещё, поэтому у нас есть баг-трекер ;) 
+
+## Лицензия
+- Glyvor Launcher включает компоненты под лицензиями GNU LGPLv3 и другими лицензиями открытого исходного кода. См. файл `LICENSE` и раздел благодарностей ниже.
+
+## Внести свой вклад в проект
+Мы приветствуем вклад в проект: код, документацию, сообщения об ошибках и переводы.
+
+
+Любые изменения в коде этого репозитория должны быть отправлены в виде pull request-а. Описание должно объяснять что делает код и предоставлять шаги для его запуска.
+
+## Благодарности & Сторонние компоненты и их лицензии (если таковые имеются)
+- Нативный движок: [Starling](https://github.com/starling-client/starling), основанный на [Sunrise](https://github.com/sunrise-org/sunrise). См. лицензию и уведомления движка в исходном коде.
+- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
+- Android Support Libraries: [Apache License 2.0](https://android.googlesource.com/platform/prebuilts/maven_repo/android/+/master/NOTICE.txt).
+- [GL4ES](https://github.com/PojavLauncherTeam/gl4es): [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE).<br>
+- [OpenJDK](https://github.com/PojavLauncherTeam/openjdk-multiarch-jdk8u): [GNU GPLv2 License](https://openjdk.java.net/legal/gplv2+ce.html).<br>
+- [GLFW](https://github.com/MojoLauncher/glfw): [zlib license](https://github.com/MojoLauncher/glfw/blob/glfw34/LICENSE.md)
+- [LWJGL2-GLFW](https://github.com/MojoLauncher/lwjgl2-glfw): 3-Clause BSD license
+- [LWJGL3](https://github.com/LWJGL/lwjgl3): [BSD-3 License](https://github.com/LWJGL/lwjgl3/blob/master/LICENSE.md).
+- [mojoexec](https://github.com/MojoLauncher/mojoexec): [MIT License](https://github.com/MojoLauncher/mojoexec/blob/master/LICENSE)
+- [Mesa 3D Graphics Library](https://gitlab.freedesktop.org/mesa/mesa): [MIT License](https://docs.mesa3d.org/license.html).
+- [pro-grade](https://github.com/pro-grade/pro-grade) (Менеджер контейнеризации Java): [Apache License 2.0](https://github.com/pro-grade/pro-grade/blob/master/LICENSE.txt).
+- [bhook](https://github.com/bytedance/bhook) (Используется для получения кода ошибки): [MIT license](https://github.com/bytedance/bhook/blob/main/LICENSE).
+- [Authlib-Injector](https://github.com/yushijinhun/authlib-injector) (Используется для авторизации через ely.by): [AGPL-3.0](https://github.com/yushijinhun/authlib-injector/blob/develop/LICENSE).
+- [alsoft](https://github.com/kcat/openal-soft/) (Библиотека вывода звука): [GNU LIBRARY GENERAL PUBLIC LICENSE](https://github.com/kcat/openal-soft/blob/master/COPYING) и [modified PFFFT](https://github.com/kcat/openal-soft/blob/master/LICENSE-pffft).
+- [oboe](https://github.com/google/oboe): [Apache License 2.0](https://github.com/google/oboe/blob/main/LICENSE).
+- Отдельная благодарность к [Mineskin](https://mineskin.eu/) за предоставление аватаров Minecraft.

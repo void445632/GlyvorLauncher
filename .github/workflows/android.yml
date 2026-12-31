@@ -1,0 +1,150 @@
+name: Glyvor Launcher Android CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+env:
+  CCACHE_NOHASHDIR: "true"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+    steps:
+      - name: Checkout source and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Download optional OpenGL wrapper
+        uses: dawidd6/action-download-artifact@v6
+        continue-on-error: true
+        with:
+          repo: MojoLauncher/LTW
+          workflow: android.yml
+          workflow_conclusion: success
+          name: output-aar
+          path: app_mojo/libs
+
+      - name: Download optional Mesa backend
+        uses: dawidd6/action-download-artifact@v6
+        continue-on-error: true
+        with:
+          github_token: ${{ secrets.MESA_ACTIONS }}
+          repo: MojoLauncher/mesa-unified2
+          workflow: android.yml
+          workflow_conclusion: success
+          branch: mojo/26.3
+          name: mesa-aar
+          path: app_mojo/libs
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install native engine Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install native engine NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "build-tools;35.0.0" "platforms;android-36" "ndk;28.2.13676358" > /dev/null || true
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Install native engine Rust toolchain
+        working-directory: starling
+        run: |
+          bash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android
+          cargo install cargo-ndk --version 3.5.4 --locked
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: glyvor-native-engine-arm64
+          workspaces: |
+            starling -> starling/target
+
+      - name: Build Glyvor native engine
+        env:
+          CARGO_BUILD_JOBS: 2
+        run: |
+          python3 scripts/build_starling_engine.py \
+            --profile quick \
+            --output app_mojo/build/generated/starling
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.5"
+
+      - name: Setup CCache
+        uses: jianmingyong/ccache-action@v1
+        with:
+          ccache-key-prefix: glyvor_ccache_v1
+          max-size: 1G
+
+      - name: Create output directory
+        run: mkdir -p out
+
+      - name: Build Debug APK
+        run: |
+          gradle :app_mojo:assembleFullDebug
+          cp app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk out/GlyvorLauncher-debug.apk
+
+      - name: Build Debug APK without bundled runtime
+        run: |
+          gradle :app_mojo:assembleNoruntimeDebug
+          cp app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk out/GlyvorLauncher-debug-noruntime.apk
+
+      - name: Generate checksums
+        run: |
+          md5sum out/GlyvorLauncher-debug.apk > out/GlyvorLauncher-debug.md5
+          md5sum out/GlyvorLauncher-debug-noruntime.apk > out/GlyvorLauncher-debug-noruntime.md5
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: glyvor-debug-full
+          path: |
+            out/GlyvorLauncher-debug.apk
+            out/GlyvorLauncher-debug.md5
+
+      - name: Upload Debug APK without runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: glyvor-debug-noruntime
+          path: |
+            out/GlyvorLauncher-debug-noruntime.apk
+            out/GlyvorLauncher-debug-noruntime.md5
+
+      - name: Publish Glyvor nightly
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Glyvor Launcher Nightly
+          tag_name: glyvor-nightly
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          body: |
+            Automated Glyvor Launcher development build.
+            Includes the Java launcher and embedded native engine.
+            Minimum Android version: Android 5.0 (API 21).
+            Build commit: ${{ github.sha }}
+          files: |
+            out/GlyvorLauncher-debug.apk
