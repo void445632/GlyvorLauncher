@@ -1,5 +1,5 @@
-# Remove MojoLauncher account data
-MojoLauncher uses two types of accounts:
+# Remove Glyvor Launcher account data
+Glyvor Launcher uses two types of accounts:
 - Local accounts
 - Microsoft accounts
 <br>
