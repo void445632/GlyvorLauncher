@@ -10,7 +10,17 @@ def once(text: str, old: str, new: str, label: str) -> str:
     return text.replace(old, new, 1)
 
 
-def patch_android_logcat_tag(android: str) -> str:
+def replace_once_or_already(text: str, old: str, new: str, label: str) -> str:
+    old_count = text.count(old)
+    new_count = text.count(new)
+    if old_count == 1 and new_count == 0:
+        return once(text, old, new, label)
+    if old_count == 0 and new_count == 1:
+        return text
+    raise RuntimeError(f"{label}: expected exactly one old or new source marker")
+
+
+def patch_android_logcat_branding(android: str) -> str:
     replacements = (
         (
             "/// The game's console lines in logcat, under the tag `starling`.",
@@ -22,13 +32,54 @@ def patch_android_logcat_tag(android: str) -> str:
             '    let tag = c"GlyvorEngine";',
             "Brand native-engine Android Logcat tag",
         ),
+        (
+            'log::warn!("Starling: the restart screen\'s colours were not kept: {e}");',
+            'log::warn!("Glyvor Engine: the restart screen\'s colours were not kept: {e}");',
+            "Brand native-engine restart log message",
+        ),
+        (
+            '"Starling: ADPF {} (uncapped target {target:?} us)",',
+            '"Glyvor Engine: ADPF {} (uncapped target {target:?} us)",',
+            "Brand native-engine ADPF log message",
+        ),
+        (
+            '"Starling\'s launcher: game folder {}, private files {}",',
+            '"Glyvor Engine: game folder {}, private files {}",',
+            "Brand native-engine launcher log message",
+        ),
+        (
+            'notes.push(format!("Starling: {name} read as sunrise{rest}")),',
+            'notes.push(format!("Glyvor Engine: {name} read as sunrise{rest}")),',
+            "Brand native-engine migration note",
+        ),
+        (
+            'notes.push(format!("Starling: {name} could not be copied: {e}")),',
+            'notes.push(format!("Glyvor Engine: {name} could not be copied: {e}")),',
+            "Brand native-engine migration error note",
+        ),
+        (
+            'notes.push(format!("Starling: {e}"));',
+            'notes.push(format!("Glyvor Engine: {e}"));',
+            "Brand native-engine migration exception note",
+        ),
+        (
+            '"Starling: {mods} mods of {name} brought to sunrise{rest}"',
+            '"Glyvor Engine: {mods} mods of {name} brought to sunrise{rest}"',
+            "Brand native-engine migration summary note",
+        ),
     )
     for old, new, label in replacements:
-        if old in android:
-            android = once(android, old, new, label)
-        elif android.count(new) != 1:
-            raise RuntimeError(f"{label}: expected one old or new source marker")
+        android = replace_once_or_already(android, old, new, label)
     return android
+
+
+def patch_android_lib_log_messages(lib: str) -> str:
+    return replace_once_or_already(
+        lib,
+        'log::warn!("Starling: an in-game part did not register: {e}");',
+        'log::warn!("Glyvor Engine: an in-game part did not register: {e}");',
+        "Brand native-engine library registration log",
+    )
 
 
 def patch_rust(source: Path) -> None:
@@ -39,8 +90,11 @@ def patch_rust(source: Path) -> None:
     # when an earlier version of this patch already modified the account source.
     if "pub fn queue_external_account(" in accounts:
         android_path = source / "crates/sunrise-client/src/android.rs"
-        android = patch_android_logcat_tag(android_path.read_text(encoding="utf-8"))
+        android = patch_android_logcat_branding(android_path.read_text(encoding="utf-8"))
         android_path.write_text(android, encoding="utf-8")
+        lib_path = source / "crates/sunrise-client/src/android_lib.rs"
+        lib = patch_android_lib_log_messages(lib_path.read_text(encoding="utf-8"))
+        lib_path.write_text(lib, encoding="utf-8")
         return
     marker = "/// Where the game's account is: what the account screen shows."
     bridge = r'''
@@ -157,7 +211,7 @@ pub fn apply_external_account() -> Result<bool, String> {
 
     android_path = source / "crates/sunrise-client/src/android.rs"
     android = android_path.read_text(encoding="utf-8")
-    android = patch_android_logcat_tag(android)
+    android = patch_android_logcat_branding(android)
     android = once(
         android,
         """    let private: PathBuf = app
@@ -344,6 +398,7 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
     # It writes directly to logcat because the file logger is not ready yet.
     lib_path = source / "crates/sunrise-client/src/android_lib.rs"
     lib = lib_path.read_text(encoding="utf-8")
+    lib = patch_android_lib_log_messages(lib)
     panic_hook = r'''/// Install a direct Android logcat panic hook before any native engine startup work.
 fn install_startup_panic_hook() {
     std::panic::set_hook(Box::new(|info| {
