@@ -10,12 +10,37 @@ def once(text: str, old: str, new: str, label: str) -> str:
     return text.replace(old, new, 1)
 
 
+def patch_android_logcat_tag(android: str) -> str:
+    replacements = (
+        (
+            "/// The game's console lines in logcat, under the tag `starling`.",
+            "/// The game's console lines in logcat, under the tag `GlyvorEngine`.",
+            "Brand native-engine Logcat documentation",
+        ),
+        (
+            '    let tag = c"starling";',
+            '    let tag = c"GlyvorEngine";',
+            "Brand native-engine Android Logcat tag",
+        ),
+    )
+    for old, new, label in replacements:
+        if old in android:
+            android = once(android, old, new, label)
+        elif android.count(new) != 1:
+            raise RuntimeError(f"{label}: expected one old or new source marker")
+    return android
+
+
 def patch_rust(source: Path) -> None:
     accounts_path = source / "crates/sunrise-client/src/accounts.rs"
     accounts = accounts_path.read_text(encoding="utf-8")
-    # The build script may be run repeatedly in the same worktree. A complete
-    # successful bridge patch is kept in place rather than applied twice.
+    # The build script may be run repeatedly in the same worktree. Keep the
+    # completed account bridge in place, but still migrate the Rust Logcat tag
+    # when an earlier version of this patch already modified the account source.
     if "pub fn queue_external_account(" in accounts:
+        android_path = source / "crates/sunrise-client/src/android.rs"
+        android = patch_android_logcat_tag(android_path.read_text(encoding="utf-8"))
+        android_path.write_text(android, encoding="utf-8")
         return
     marker = "/// Where the game's account is: what the account screen shows."
     bridge = r'''
@@ -132,18 +157,7 @@ pub fn apply_external_account() -> Result<bool, String> {
 
     android_path = source / "crates/sunrise-client/src/android.rs"
     android = android_path.read_text(encoding="utf-8")
-    android = once(
-        android,
-        "/// The game's console lines in logcat, under the tag `starling`.",
-        "/// The game's console lines in logcat, under the tag `GlyvorEngine`.",
-        "Brand native-engine Logcat documentation",
-    )
-    android = once(
-        android,
-        '    let tag = c"starling";',
-        '    let tag = c"GlyvorEngine";',
-        "Brand native-engine Android Logcat tag",
-    )
+    android = patch_android_logcat_tag(android)
     android = once(
         android,
         """    let private: PathBuf = app

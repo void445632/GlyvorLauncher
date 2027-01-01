@@ -122,9 +122,10 @@ def main() -> int:
             "Pinned upstream JNI hook marker changed; native patch may no longer apply",
         )
         require(
-            'let tag = c"starling";' in bridge_text
+            "def patch_android_logcat_tag(" in bridge_text
+            and 'let tag = c"starling";' in bridge_text
             and 'let tag = c"GlyvorEngine";' in bridge_text,
-            "Native-engine Rust Logcat tag replacement is missing from the source patch",
+            "Native-engine Rust Logcat tag replacement/idempotency patch is missing",
         )
 
     styles_path = LAUNCHER / "src/main/res/values/styles.xml"
