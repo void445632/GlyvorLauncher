@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "native-engine"
 PACKAGE = SOURCE / "packaging" / "android"
-JAVA = PACKAGE / "java" / "io" / "github" / "juanluci" / "native-engine"
+JAVA = PACKAGE / "java" / "io" / "github" / "juanluci" / "starling"
 
 
 def once(text: str, old: str, new: str, where: str) -> str:
@@ -472,7 +472,7 @@ public final class AmberHome {
         } catch (java.security.GeneralSecurityException e) {
             throw new IllegalStateException("Cannot identify this native-engine instance", e);
         }
-        File root = new File(context.getFilesDir(), "glyvor/starling-instances");
+        File root = new File(context.getFilesDir(), "glyvor/native-engine-instances");
         File folder = new File(root, key);
         if (!folder.isDirectory() && !folder.mkdirs() && !folder.isDirectory()) {
             throw new IllegalStateException("Cannot create app-private native-engine folder: " + folder);
@@ -567,7 +567,7 @@ public final class AmberHome {
     path.write_text(text, encoding="utf-8")
     if str(ROOT / "scripts") not in sys.path:
         sys.path.insert(0, str(ROOT / "scripts"))
-    from glyvor_starling_bridge import patch_activity
+    from glyvor_native_engine_bridge import patch_activity
     patch_activity(JAVA)
 
 

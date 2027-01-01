@@ -272,8 +272,8 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
     )
     android = once(
         android,
-        "    let _ = APP.set(app);\n    // Native engine: before the settings or the launcher read their start markers.",
-        "    // APP is registered before importing the Java account.\n    // Starling: before the settings or the launcher read their start markers.",
+        "    let _ = APP.set(app);\n    // Starling: before the settings or the launcher read their start markers.",
+        "    // APP is registered before importing the Java account.\n    // Native engine: before the settings or the launcher read their start markers.",
         "Register Android activity before setup",
     )
     android = once(
