@@ -17,7 +17,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ListView;
@@ -25,6 +24,7 @@ import android.widget.PopupWindow;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.fragment.app.FragmentActivity;
 
@@ -72,8 +72,8 @@ public class mcVersionSpinner extends ExtendedTextView {
     private Transition mPopupExitTransition;
     private ValueAnimator mBottomPanelAnimator;
     private View mBottomPanelBackground;
-    private int mBottomPanelCollapsedTopMargin;
-    private boolean mBottomPanelMarginCaptured;
+    private int mBottomPanelCollapsedHeight;
+    private boolean mBottomPanelExpanded;
     private boolean mAnimatePanelDismiss = true;
     private int mSelectedIndex;
 
@@ -221,61 +221,93 @@ public class mcVersionSpinner extends ExtendedTextView {
     }
 
     /**
-     * Expands or collapses the footer background behind the version list.
-     * Moving the existing top constraint keeps the footer and list as one surface;
-     * the transparent PopupWindow only renders the clickable version rows.
+     * Expands or collapses the existing footer as one continuous surface.
+     * Its bottom edge stays attached to the screen; only its height changes.
+     * The transparent PopupWindow renders the clickable version rows above it.
      */
     private void animateBottomPanel(boolean expanded, boolean animate) {
         View panel = getBottomPanelBackground();
-        if (panel == null || !mBottomPanelMarginCaptured) return;
-
-        ViewGroup.LayoutParams rawParams = panel.getLayoutParams();
-        if (!(rawParams instanceof ViewGroup.MarginLayoutParams)) return;
-
-        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) rawParams;
-        int currentMargin = params.topMargin;
-        int panelExtension = getResources().getDimensionPixelOffset(R.dimen._184sdp);
-        int targetMargin = expanded
-                ? mBottomPanelCollapsedTopMargin - panelExtension
-                : mBottomPanelCollapsedTopMargin;
+        if (panel == null) return;
 
         if (mBottomPanelAnimator != null) {
             mBottomPanelAnimator.cancel();
             mBottomPanelAnimator = null;
         }
 
-        if (!animate || currentMargin == targetMargin) {
-            params.topMargin = targetMargin;
+        ConstraintLayout.LayoutParams params =
+                (ConstraintLayout.LayoutParams) panel.getLayoutParams();
+
+        if (expanded && !mBottomPanelExpanded) {
+            int measuredHeight = panel.getHeight();
+            if (measuredHeight <= 0) {
+                panel.post(() -> animateBottomPanel(true, animate));
+                return;
+            }
+
+            // Remove the spinner's top constraint and keep the original bottom anchor.
+            // A fixed height then grows upward from the same bottom edge.
+            mBottomPanelCollapsedHeight = measuredHeight;
+            params.topToTop = ConstraintLayout.LayoutParams.UNSET;
+            params.topToBottom = ConstraintLayout.LayoutParams.UNSET;
+            params.height = mBottomPanelCollapsedHeight;
+            mBottomPanelExpanded = true;
             panel.setLayoutParams(params);
+        } else if (!expanded && !mBottomPanelExpanded) {
             return;
         }
 
-        ValueAnimator animator = ValueAnimator.ofInt(currentMargin, targetMargin);
+        params = (ConstraintLayout.LayoutParams) panel.getLayoutParams();
+        int currentHeight = params.height;
+        int targetHeight = expanded
+                ? mBottomPanelCollapsedHeight
+                    + getResources().getDimensionPixelOffset(R.dimen._184sdp)
+                : mBottomPanelCollapsedHeight;
+
+        if (!animate || currentHeight == targetHeight) {
+            params.height = targetHeight;
+            panel.setLayoutParams(params);
+            if (!expanded) restoreCollapsedBottomPanel(panel);
+            return;
+        }
+
+        ValueAnimator animator = ValueAnimator.ofInt(currentHeight, targetHeight);
         animator.setDuration(expanded ? 240L : 180L);
         animator.setInterpolator(expanded
                 ? new DecelerateInterpolator(1.2f)
                 : new AccelerateInterpolator(1.2f));
         animator.addUpdateListener(valueAnimator -> {
-            ViewGroup.LayoutParams currentParams = panel.getLayoutParams();
-            if (currentParams instanceof ViewGroup.MarginLayoutParams) {
-                ((ViewGroup.MarginLayoutParams) currentParams).topMargin =
-                        (Integer) valueAnimator.getAnimatedValue();
-                panel.setLayoutParams(currentParams);
-            }
+            ConstraintLayout.LayoutParams currentParams =
+                    (ConstraintLayout.LayoutParams) panel.getLayoutParams();
+            currentParams.height = (Integer) valueAnimator.getAnimatedValue();
+            panel.setLayoutParams(currentParams);
         });
         animator.addListener(new AnimatorListenerAdapter() {
+            private boolean cancelled;
+
             @Override
-            public void onAnimationEnd(Animator animation) {
+            public void onAnimationCancel(Animator animation) {
+                cancelled = true;
                 if (mBottomPanelAnimator == animator) mBottomPanelAnimator = null;
             }
 
             @Override
-            public void onAnimationCancel(Animator animation) {
+            public void onAnimationEnd(Animator animation) {
                 if (mBottomPanelAnimator == animator) mBottomPanelAnimator = null;
+                if (!cancelled && !expanded) restoreCollapsedBottomPanel(panel);
             }
         });
         mBottomPanelAnimator = animator;
         animator.start();
+    }
+
+    private void restoreCollapsedBottomPanel(View panel) {
+        ConstraintLayout.LayoutParams params =
+                (ConstraintLayout.LayoutParams) panel.getLayoutParams();
+        params.topToTop = R.id.mc_version_spinner;
+        params.topToBottom = ConstraintLayout.LayoutParams.UNSET;
+        params.height = 0;
+        panel.setLayoutParams(params);
+        mBottomPanelExpanded = false;
     }
 
     private View getBottomPanelBackground() {
@@ -284,13 +316,10 @@ public class mcVersionSpinner extends ExtendedTextView {
             if (root != null) {
                 mBottomPanelBackground = root.findViewById(R.id._background_display_view);
             }
-            if (mBottomPanelBackground != null) {
-                ViewGroup.LayoutParams params = mBottomPanelBackground.getLayoutParams();
-                if (params instanceof ViewGroup.MarginLayoutParams) {
-                    mBottomPanelCollapsedTopMargin =
-                            ((ViewGroup.MarginLayoutParams) params).topMargin;
-                    mBottomPanelMarginCaptured = true;
-                }
+            if (mBottomPanelBackground != null
+                    && !(mBottomPanelBackground.getLayoutParams()
+                    instanceof ConstraintLayout.LayoutParams)) {
+                mBottomPanelBackground = null;
             }
         }
         return mBottomPanelBackground;
