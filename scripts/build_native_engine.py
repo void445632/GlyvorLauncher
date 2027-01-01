@@ -23,7 +23,7 @@ def once(text: str, old: str, new: str, where: str) -> str:
 
 
 def patch_rust() -> None:
-    """Apply the Java account and headless startup bridge to the pinned Starling sources."""
+    """Apply the Java account and headless startup bridge to the pinned native-engine sources."""
     if str(ROOT / "scripts") not in sys.path:
         sys.path.insert(0, str(ROOT / "scripts"))
     from glyvor_native_engine_bridge import patch_rust as apply_patch_rust
@@ -475,7 +475,7 @@ public final class AmberHome {
         File root = new File(context.getFilesDir(), "glyvor/starling-instances");
         File folder = new File(root, key);
         if (!folder.isDirectory() && !folder.mkdirs() && !folder.isDirectory()) {
-            throw new IllegalStateException("Cannot create app-private Starling folder: " + folder);
+            throw new IllegalStateException("Cannot create app-private native-engine folder: " + folder);
         }
         return folder;
     }
@@ -559,10 +559,10 @@ public final class AmberHome {
                 == 0;
     }""",
         """    public boolean releaseBuild() {
-        // Starling engine updates are distributed with the Glyvor APK.
+        // native-engine updates are distributed with the Glyvor APK.
         return false;
     }""",
-        "disable standalone Starling updater",
+        "disable standalone native-engine updater",
     )
     path.write_text(text, encoding="utf-8")
     if str(ROOT / "scripts") not in sys.path:

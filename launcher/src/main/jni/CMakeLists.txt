@@ -38,7 +38,7 @@ set(SDL_TESTS		 OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES	 OFF CACHE BOOL "" FORCE)
 set(SDL3_MAINPROJECT OFF CACHE BOOL "" FORCE)
 add_subdirectory(sdl)
-target_link_libraries(SDL3-shared PRIVATE mojoexec)
+target_link_libraries(SDL3-shared PRIVATE glyvor_native_bridge)
 
 # ----------------------
 
@@ -58,7 +58,7 @@ add_library(mojort SHARED
 )
 
 target_include_directories(mojort PRIVATE .)
-target_link_libraries(mojort PRIVATE log mojoexec)
+target_link_libraries(mojort PRIVATE log glyvor_native_bridge)
 
 add_library(mojoawt SHARED
 		awt/awt.c
