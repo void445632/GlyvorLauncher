@@ -624,4 +624,29 @@ Engine license: PolyForm Shield License 1.0.0 with Sunrise Additional Terms 1.0.
 Third-party notices and imported-code license texts are bundled in assets/licenses/native-engine.
 
 Glyvor source: https://github.com/void445632/Glyvor-launcher</string>
+
+    <!-- Account center -->
+    <string name="account_manager_open">Open account center</string>
+    <string name="account_manager_avatar_description">Account avatar</string>
+    <string name="account_manager_title">Account Center</string>
+    <string name="account_manager_subtitle">Manage the profiles saved on this device.</string>
+    <plurals name="account_manager_saved_count">
+        <item quantity="one">%1$d saved account</item>
+        <item quantity="other">%1$d saved accounts</item>
+    </plurals>
+    <string name="account_manager_add">Add account</string>
+    <string name="account_manager_use">Use</string>
+    <string name="account_manager_active">ACTIVE</string>
+    <string name="account_manager_empty_title">No accounts yet</string>
+    <string name="account_manager_empty_body">Add a Microsoft, Ely.by, or offline profile to start.</string>
+    <string name="account_manager_type_microsoft">Microsoft account</string>
+    <string name="account_manager_type_elyby">Ely.by account</string>
+    <string name="account_manager_type_local">Offline account</string>
+    <string name="account_manager_delete">Remove</string>
+    <string name="account_manager_delete_title">Remove this account?</string>
+    <string name="account_manager_delete_message">Remove %1$s from this launcher? Its saved session will be removed from this device.</string>
+    <string name="account_manager_deleted">Account removed</string>
+    <string name="account_manager_switched">Active account changed to %1$s</string>
+    <string name="account_manager_security_note">Account sessions stay in Glyvor's existing local account storage. Do not share your account files or tokens.</string>
+
 </resources>
