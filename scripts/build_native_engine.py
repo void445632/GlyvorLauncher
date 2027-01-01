@@ -603,7 +603,7 @@ def build(profile: str, output: Path) -> None:
     patch_jre_extractor()
     patch_java()
 
-    spec = importlib.util.spec_from_file_location("glyvor_starling_build", module_path)
+    spec = importlib.util.spec_from_file_location("glyvor_native_engine_build", module_path)
     if spec is None or spec.loader is None:
         raise RuntimeError("Cannot import the native-engine Android build module")
     module = importlib.util.module_from_spec(spec)
@@ -696,7 +696,7 @@ def build(profile: str, output: Path) -> None:
         f"<resources>\n{values}\n</resources>\n", encoding="utf-8"
     )
 
-    licenses = output / "assets" / "licenses" / "starling"
+    licenses = output / "assets" / "licenses" / "native-engine"
     licenses.mkdir(parents=True, exist_ok=True)
     for name in ("LICENSE", "LICENSING.md", "THIRD_PARTY_NOTICES.md"):
         copy_file(SOURCE / name, licenses / name)
