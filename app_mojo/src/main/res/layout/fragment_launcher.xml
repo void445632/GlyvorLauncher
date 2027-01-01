@@ -33,52 +33,16 @@
                 android:orientation="vertical"
                 app:layout_constraintGuide_percent="0.5" />
 
-            <LinearLayout
+            <ImageView
                 android:id="@+id/glyvor_brand_header"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="10dp"
-                android:background="@drawable/glyvor_brand_header"
-                android:elevation="4dp"
+                android:layout_width="228dp"
+                android:layout_height="30dp"
+                android:contentDescription="@string/glyvor_logo_description"
+                android:src="@drawable/glyvor_wordmark"
+                android:scaleType="fitCenter"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent">
-
-                <ImageView
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:src="@drawable/glyvor_brand_mark"
-                    android:contentDescription="@string/glyvor_logo_description"/>
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginStart="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="GLYVOR"
-                        android:textColor="@color/glyvor_red_dark"
-                        android:textSize="21sp"
-                        android:fontFamily="sans-serif-black"
-                        android:letterSpacing="0.12"
-                        android:includeFontPadding="false"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/glyvor_tagline"
-                        android:textColor="@color/secondary_text"
-                        android:textSize="9sp"
-                        android:letterSpacing="0.08"
-                        android:fontFamily="sans-serif-medium"
-                        android:layout_marginTop="3dp"/>
-                </LinearLayout>
-            </LinearLayout>
+                app:layout_constraintEnd_toEndOf="parent" />
 
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/news_button"
