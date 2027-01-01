@@ -552,7 +552,7 @@ public final class AmberHome {
                     android.os.Process.is64Bit() ? "16777216" : "8388608", false);
             Os.setenv("GLYVOR_NATIVE_ENGINE_PRIVATE", AmberHome.privateDir(this).getAbsolutePath(), true);
         } catch (ErrnoException e) {
-            android.util.Log.e("starling", "Cannot set Rust instance folder", e);
+            android.util.Log.e("GlyvorEngine", "Cannot set native engine instance folder", e);
         }
         String stamp = NativeMods.stamp(this);""",
         "NativeActivity Rust instance environment",
@@ -580,6 +580,18 @@ public final class AmberHome {
         sys.path.insert(0, str(ROOT / "scripts"))
     from glyvor_native_engine_bridge import patch_activity
     patch_activity(JAVA)
+
+    # Normalize every remaining upstream Java Logcat call without touching JNI package names.
+    for java_path in JAVA.rglob("*.java"):
+        java_source = java_path.read_text(encoding="utf-8")
+        updated_source = java_source
+        for level in ("v", "d", "i", "w", "e", "wtf"):
+            updated_source = updated_source.replace(
+                f'android.util.Log.{level}("starling",',
+                f'android.util.Log.{level}("GlyvorEngine",',
+            )
+        if updated_source != java_source:
+            java_path.write_text(updated_source, encoding="utf-8")
 
 
 def copy_file(source: Path, destination: Path) -> None:

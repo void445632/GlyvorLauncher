@@ -98,6 +98,45 @@ def main() -> int:
             "Instance icon fallback does not use the current Glyvor drawable",
         )
 
+    build_script = ROOT / "scripts/build_native_engine.py"
+    bridge_script = ROOT / "scripts/glyvor_native_engine_bridge.py"
+    if build_script.is_file():
+        build_text = build_script.read_text(encoding="utf-8")
+        require(
+            'Log.e("GlyvorEngine"' in build_text,
+            "Generated native-engine Android log tag is not Glyvor-branded",
+        )
+        require(
+            'Log.e("starling"' not in build_text,
+            "Legacy Starling Logcat tag would be injected into the generated app",
+        )
+        require(
+            'JAVA.rglob("*.java")' in build_text
+            and 'android.util.Log.{level}("starling",' in build_text
+            and 'android.util.Log.{level}("GlyvorEngine",' in build_text,
+            "Native-engine Java Logcat tag sweep is missing from the source generator",
+        )
+    if bridge_script.is_file():
+        bridge_text = bridge_script.read_text(encoding="utf-8")
+        require(
+            "Native engine startup: complete account hand-off before reading start markers." in bridge_text,
+            "Native-engine startup hand-off comment is missing from the generated-source patch",
+        )
+        # This exact upstream marker must stay intact: it locates the JNI activity hook.
+        require(
+            "StarlingActivity.nativeDocumentResult" in bridge_text,
+            "Pinned upstream JNI hook marker changed; native patch may no longer apply",
+        )
+        require(
+            "def patch_android_logcat_branding(" in bridge_text
+            and "def patch_android_lib_log_messages(" in bridge_text
+            and 'let tag = c"starling";' in bridge_text
+            and 'let tag = c"GlyvorEngine";' in bridge_text
+            and 'Glyvor Engine: ADPF {}' in bridge_text
+            and 'Glyvor Engine: the restart screen' in bridge_text,
+            "Native-engine Rust Logcat tag/message branding patch is missing",
+        )
+
     styles_path = LAUNCHER / "src/main/res/values/styles.xml"
     if styles_path.is_file():
         try:
