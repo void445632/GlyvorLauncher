@@ -581,6 +581,18 @@ public final class AmberHome {
     from glyvor_native_engine_bridge import patch_activity
     patch_activity(JAVA)
 
+    # Normalize every remaining upstream Java Logcat call without touching JNI package names.
+    for java_path in JAVA.rglob("*.java"):
+        java_source = java_path.read_text(encoding="utf-8")
+        updated_source = java_source
+        for level in ("v", "d", "i", "w", "e", "wtf"):
+            updated_source = updated_source.replace(
+                f'android.util.Log.{level}("starling",',
+                f'android.util.Log.{level}("GlyvorEngine",',
+            )
+        if updated_source != java_source:
+            java_path.write_text(updated_source, encoding="utf-8")
+
 
 def copy_file(source: Path, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)

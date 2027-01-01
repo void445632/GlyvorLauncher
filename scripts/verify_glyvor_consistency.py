@@ -110,6 +110,12 @@ def main() -> int:
             'Log.e("starling"' not in build_text,
             "Legacy Starling Logcat tag would be injected into the generated app",
         )
+        require(
+            'JAVA.rglob("*.java")' in build_text
+            and 'android.util.Log.{level}("starling",' in build_text
+            and 'android.util.Log.{level}("GlyvorEngine",' in build_text,
+            "Native-engine Java Logcat tag sweep is missing from the source generator",
+        )
     if bridge_script.is_file():
         bridge_text = bridge_script.read_text(encoding="utf-8")
         require(
