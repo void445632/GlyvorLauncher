@@ -273,7 +273,7 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
     android = once(
         android,
         "    let _ = APP.set(app);\n    // Starling: before the settings or the launcher read their start markers.",
-        "    // APP is registered before importing the Java account.\n    // Native engine: before the settings or the launcher read their start markers.",
+        "    // APP is registered before importing the Java account.\n    // Native engine startup: complete account hand-off before reading start markers.",
         "Register Android activity before setup",
     )
     android = once(
@@ -404,7 +404,7 @@ import git.artdeell.mojo.authenticator.AuthType;
 import git.artdeell.mojo.authenticator.accounts.Account;
 import git.artdeell.mojo.authenticator.accounts.Accounts;
 """,
-        "StarlingActivity Java account imports")
+        "Native engine activity Java account imports")
 
     text = once(text,
         "    private static native void onStorage(String folder);",
