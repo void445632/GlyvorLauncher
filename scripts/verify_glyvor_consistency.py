@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Fail fast when launcher branding, manifest, resources, or Gradle wiring drift apart."""
+from __future__ import annotations
+
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LAUNCHER = ROOT / "launcher"
+ANDROID_NS = "http://schemas.android.com/apk/res/android"
+
+
+def main() -> int:
+    errors: list[str] = []
+    checked_sources = 0
+    checked_xml = 0
+
+    def require(condition: bool, message: str) -> None:
+        if not condition:
+            errors.append(message)
+
+    manifest_path = LAUNCHER / "src/main/AndroidManifest.xml"
+    app_source = LAUNCHER / "src/main/java/git/artdeell/mojo/GlyvorApplication.java"
+    build_gradle = LAUNCHER / "build.gradle"
+    settings_gradle = ROOT / "settings.gradle"
+    icon_provider = LAUNCHER / "src/main/java/git/artdeell/mojo/instances/InstanceIconProvider.java"
+    icon_file = LAUNCHER / "src/main/res/drawable/ic_glyvor_full.webp"
+
+    for required_file in (manifest_path, app_source, build_gradle, settings_gradle, icon_provider, icon_file):
+        require(required_file.is_file(), f"Required file is missing: {required_file.relative_to(ROOT)}")
+
+    if manifest_path.is_file():
+        try:
+            manifest = ET.parse(manifest_path).getroot()
+            application = manifest.find("application")
+            app_name = application.get(f"{{{ANDROID_NS}}}name", "") if application is not None else ""
+            require(
+                app_name in {".GlyvorApplication", "git.artdeell.mojo.GlyvorApplication"},
+                f"Manifest application class is not GlyvorApplication: {app_name!r}",
+            )
+        except ET.ParseError as exc:
+            errors.append(f"AndroidManifest.xml is invalid XML: {exc}")
+
+    if app_source.is_file():
+        source = app_source.read_text(encoding="utf-8")
+        require(
+            "public class GlyvorApplication extends Application" in source,
+            "GlyvorApplication.java does not declare the expected Application class",
+        )
+        require(
+            "public static final ExecutorService sExecutorService" in source,
+            "GlyvorApplication no longer exposes the shared executor used by launcher components",
+        )
+        require(
+            "isNativeEngineProcess()" in source and "isStarlingProcess()" not in source,
+            "Native-engine process detection method call/definition is inconsistent",
+        )
+
+    if build_gradle.is_file():
+        build_text = build_gradle.read_text(encoding="utf-8")
+        require(
+            "namespace 'git.artdeell.mojo'" in build_text,
+            "Android namespace no longer matches the Java package/resource namespace",
+        )
+
+    if settings_gradle.is_file():
+        settings_text = settings_gradle.read_text(encoding="utf-8")
+        required_mappings = (
+            "include ':mojoexec:jni_bindings'",
+            "project(':mojoexec').projectDir = file('native-bridge')",
+            "project(':mojoexec:jni_bindings').projectDir = file('native-bridge/jni_bindings')",
+        )
+        for mapping in required_mappings:
+            require(mapping in settings_text, f"Gradle project mapping is missing: {mapping}")
+        require(
+            (ROOT / "native-bridge/jni_bindings").is_dir(),
+            "The native-bridge/jni_bindings submodule directory is unavailable",
+        )
+
+    if icon_provider.is_file():
+        provider_text = icon_provider.read_text(encoding="utf-8")
+        require(
+            "R.drawable.ic_glyvor_full" in provider_text,
+            "Instance icon fallback does not use the current Glyvor drawable",
+        )
+
+    styles_path = LAUNCHER / "src/main/res/values/styles.xml"
+    if styles_path.is_file():
+        try:
+            styles_root = ET.parse(styles_path).getroot()
+            style_names = {node.get("name") for node in styles_root.findall("style")}
+            for name in ("GlyvorLauncher", "GlyvorLauncher.AppTheme"):
+                require(name in style_names, f"Base resource style is missing: {name}")
+        except ET.ParseError as exc:
+            errors.append(f"Base styles.xml is invalid XML: {exc}")
+
+    # Search all launcher Java sources and XML resources for the exact rename leftovers
+    # that previously caused CI compiler/resource failures.
+    forbidden = (
+        ("Mojo" + "Application", "obsolete application-class reference"),
+        ("ic_mojo" + "_full", "removed default drawable reference"),
+        ("isStarling" + "Process(", "obsolete native-process method reference"),
+    )
+    scan_roots = (LAUNCHER / "src/main/java", LAUNCHER / "src/main/res")
+    for scan_root in scan_roots:
+        if not scan_root.is_dir():
+            require(False, f"Source/resource directory is missing: {scan_root.relative_to(ROOT)}")
+            continue
+        for path in scan_root.rglob("*"):
+            if not path.is_file() or path.suffix not in {".java", ".xml"}:
+                continue
+            try:
+                contents = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                errors.append(f"Text source is not UTF-8: {path.relative_to(ROOT)}")
+                continue
+            if path.suffix == ".java":
+                checked_sources += 1
+            else:
+                checked_xml += 1
+                try:
+                    ET.fromstring(contents)
+                except ET.ParseError as exc:
+                    errors.append(f"Invalid XML in {path.relative_to(ROOT)}: {exc}")
+            for token, description in forbidden:
+                if token in contents:
+                    errors.append(f"{description} remains in {path.relative_to(ROOT)}")
+
+    if errors:
+        print("Glyvor consistency check FAILED:")
+        for error in errors:
+            print(f" - {error}")
+        return 1
+
+    print(
+        "Glyvor consistency check passed: "
+        f"{checked_sources} Java files and {checked_xml} XML files checked; "
+        "manifest, app class, styles, icon fallback, and Gradle module wiring are consistent."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

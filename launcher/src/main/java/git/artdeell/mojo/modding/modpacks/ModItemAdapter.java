@@ -20,7 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.kdt.SimpleArrayAdapter;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.mojo.GlyvorApplication;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.modding.modpacks.api.ModpackApi;
@@ -78,7 +78,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         this.mSearchFilters = searchFilters;
         this.mLastPage = false;
         mTaskInProgress = new SelfReferencingFuture(new SearchApiTask(mSearchFilters, null))
-                .startOnExecutor(MojoApplication.sExecutorService);
+                .startOnExecutor(GlyvorApplication.sExecutorService);
     }
 
     @NonNull
@@ -123,7 +123,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private void loadMoreResults() {
         if(mTaskInProgress != null) return;
         mTaskInProgress = new SelfReferencingFuture(new SearchApiTask(mSearchFilters, mCurrentResult))
-                .startOnExecutor(MojoApplication.sExecutorService);
+                .startOnExecutor(GlyvorApplication.sExecutorService);
     }
 
     @Override
@@ -218,7 +218,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                             mExtensionFuture = null;
                             setStateDetailed(mModDetail);
                         });
-                    }).startOnExecutor(MojoApplication.sExecutorService);
+                    }).startOnExecutor(GlyvorApplication.sExecutorService);
                 }
             });
 

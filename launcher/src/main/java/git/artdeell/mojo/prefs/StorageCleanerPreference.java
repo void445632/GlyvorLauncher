@@ -12,7 +12,7 @@ import androidx.preference.Preference;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.mojo.GlyvorApplication;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 
@@ -56,7 +56,7 @@ public final class StorageCleanerPreference extends Preference {
 
         setEnabled(false);
         setSummary(R.string.storage_cleaner_scanning);
-        MojoApplication.sExecutorService.execute(() -> {
+        GlyvorApplication.sExecutorService.execute(() -> {
             ScanResult result = scan(context);
             Tools.runOnUiThread(() -> {
                 setEnabled(true);
@@ -93,7 +93,7 @@ public final class StorageCleanerPreference extends Preference {
             return;
         }
         setEnabled(false);
-        MojoApplication.sExecutorService.execute(() -> {
+        GlyvorApplication.sExecutorService.execute(() -> {
             int removed = 0;
             int failed = 0;
             long freed = 0L;

@@ -19,7 +19,7 @@ import androidx.fragment.app.Fragment;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.mojo.GlyvorApplication;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.extra.ExtraCore;
@@ -101,7 +101,7 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
         proxy.attachListener(this);
         setListenerProxy(proxy);
         mStartButton.setEnabled(false);
-        MojoApplication.sExecutorService.execute(this::performInstallation);
+        GlyvorApplication.sExecutorService.execute(this::performInstallation);
     }
 
     private void performInstallation() {
@@ -252,7 +252,7 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
 
     private void updateLoaderVersions() {
         startLoading();
-        mLoaderVersionFuture = new SelfReferencingFuture(new LoadLoaderVersionsTask()).startOnExecutor(MojoApplication.sExecutorService);
+        mLoaderVersionFuture = new SelfReferencingFuture(new LoadLoaderVersionsTask()).startOnExecutor(GlyvorApplication.sExecutorService);
     }
 
     private void updateLoaderSpinner() {
@@ -299,7 +299,7 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
 
     private void updateGameVersions() {
         startLoading();
-        mGameVersionFuture = new SelfReferencingFuture(new LoadGameVersionsTask()).startOnExecutor(MojoApplication.sExecutorService);
+        mGameVersionFuture = new SelfReferencingFuture(new LoadGameVersionsTask()).startOnExecutor(GlyvorApplication.sExecutorService);
     }
 
     private void updateGameSpinner() {

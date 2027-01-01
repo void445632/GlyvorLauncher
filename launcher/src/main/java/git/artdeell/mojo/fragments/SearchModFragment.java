@@ -29,7 +29,7 @@ import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.R;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.mojo.GlyvorApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.modding.modpacks.ModItemAdapter;
 import git.artdeell.mojo.modding.modpacks.api.CommonApi;
@@ -80,7 +80,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                 if (uri == null) return;
                 Context context = getContext();
                 ContentResolver contentResolver = getContext().getContentResolver();
-                MojoApplication.sExecutorService.execute(() -> {
+                GlyvorApplication.sExecutorService.execute(() -> {
                     performLocalInstall(uri, context, contentResolver);
                 });
             });

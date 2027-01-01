@@ -1,6 +1,6 @@
 package git.artdeell.mojo.tasks.mojson;
 
-import static git.artdeell.mojo.MojoApplication.sExecutorService;
+import static git.artdeell.mojo.GlyvorApplication.sExecutorService;
 
 import android.content.res.AssetManager;
 import android.util.Log;

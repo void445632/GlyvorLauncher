@@ -1,6 +1,6 @@
 package git.artdeell.mojo.tasks;
 
-import static git.artdeell.mojo.MojoApplication.sExecutorService;
+import static git.artdeell.mojo.GlyvorApplication.sExecutorService;
 
 import androidx.annotation.Nullable;
 

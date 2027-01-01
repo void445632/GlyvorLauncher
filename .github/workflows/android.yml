@@ -36,6 +36,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Validate launcher source and resource consistency
+        run: python3 scripts/verify_glyvor_consistency.py
+
       - name: Calculate native engine cache fingerprint
         id: native-key
         shell: bash

@@ -84,7 +84,7 @@ public class GlyvorApplication extends Application {
 	@Override
 	public void onCreate() {
 		ContextExecutor.setApplication(this);
-		boolean starlingProcess = isStarlingProcess();
+		boolean nativeEngineProcess = isNativeEngineProcess();
 		// Disable fatal errors on gplay. This is necessary so that google can collect crash report data and send it to me
 		// (where i can find the cause and fix it)
         //noinspection ConstantValue
@@ -109,7 +109,7 @@ public class GlyvorApplication extends Application {
 								originalJNIDirectory.lastIndexOf("/"))
 						.concat("/x86");
 			}
-			if (!starlingProcess) {
+			if (!nativeEngineProcess) {
 				AsyncAssetManager.unpackRuntime(getAssets());
 			} else {
 				Log.i("GlyvorApplication", "Skipping duplicate Java runtime extraction in the embedded native engine process");
