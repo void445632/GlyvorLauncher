@@ -20,5 +20,6 @@ include ':launcher'
 include ':forge_installer'
 include ':NoBlocklist'
 include ':glfw:jni_bindings'
-include ':native-bridge:jni_bindings'
+include ':mojoexec:jni_bindings'
+project(':mojoexec').projectDir = file('native-bridge')
 include ':sdl:jni_bindings'
