@@ -11,9 +11,8 @@ import android.text.util.Linkify;
 import android.widget.Toast;
 import android.widget.TextView;
 import android.content.SharedPreferences;
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.PorterDuff;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -51,6 +50,7 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
 
         int horizontalInset = dp(list.getContext(), 16);
         list.setClipToPadding(false);
+        list.setClipChildren(false);
         list.setPadding(horizontalInset, dp(list.getContext(), 8),
                 horizontalInset, dp(list.getContext(), 16));
         list.addItemDecoration(new SettingsListDecoration(list.getContext()));
@@ -72,22 +72,70 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         }
     }
 
+    @SuppressLint("RestrictedApi")
+    private Preference getPreferenceForRow(@NonNull View row) {
+        RecyclerView list = getListView();
+        if (list == null) return null;
+        RecyclerView.Adapter<?> adapter = list.getAdapter();
+        int position = list.getChildAdapterPosition(row);
+        if (!(adapter instanceof PreferenceGroupAdapter) || position == RecyclerView.NO_POSITION) {
+            return null;
+        }
+        return ((PreferenceGroupAdapter) adapter).getItem(position);
+    }
+
     private void stylePreferenceIcon(@NonNull View row) {
+        Context context = row.getContext();
+        Preference preference = getPreferenceForRow(row);
+
+        if (preference instanceof PreferenceCategory) {
+            TextView categoryTitle = row.findViewById(android.R.id.title);
+            if (categoryTitle != null) {
+                categoryTitle.setTextColor(context.getResources().getColor(R.color.glyvor_red_dark));
+                categoryTitle.setTextSize(12f);
+                categoryTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                categoryTitle.setLetterSpacing(0.035f);
+            }
+            return;
+        }
+
+        if (!(preference instanceof BackButtonPreference) && preference != null) {
+            if ("settings_overview".equals(preference.getKey())) {
+                row.setBackgroundResource(R.drawable.settings_overview_card);
+                TextView title = row.findViewById(android.R.id.title);
+                if (title != null) {
+                    title.setTextColor(context.getResources().getColor(R.color.glyvor_red_dark));
+                    title.setTextSize(15f);
+                    title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                }
+                TextView summary = row.findViewById(android.R.id.summary);
+                if (summary != null) {
+                    summary.setTextColor(context.getResources().getColor(R.color.secondary_text));
+                    summary.setTextSize(12f);
+                }
+            } else {
+                row.setBackgroundResource(R.drawable.settings_preference_card);
+            }
+            row.setElevation(dp(context, 1f));
+        }
+
         ImageView icon = row.findViewById(android.R.id.icon);
         if (icon == null || icon.getDrawable() == null || icon.getVisibility() != View.VISIBLE) {
             return;
         }
 
-        Context context = row.getContext();
         ViewGroup.LayoutParams params = icon.getLayoutParams();
         if (params != null) {
-            int iconSize = dp(context, 26);
+            int iconSize = dp(context, 28);
             if (params.width != iconSize || params.height != iconSize) {
                 params.width = iconSize;
                 params.height = iconSize;
                 icon.setLayoutParams(params);
             }
         }
+        int iconPadding = dp(context, 5);
+        icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
+        icon.setBackgroundResource(R.drawable.settings_icon_badge);
         icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         icon.setColorFilter(context.getResources().getColor(R.color.settings_icon_tint),
                 PorterDuff.Mode.SRC_IN);
@@ -99,18 +147,16 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     }
 
     private static final class SettingsListDecoration extends RecyclerView.ItemDecoration {
-        private final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int categoryTopGap;
         private final int categoryBottomGap;
-        private final int dividerInset;
-        private final int dividerHeight;
+        private final int rowVerticalGap;
+        private final int backButtonBottomGap;
 
         SettingsListDecoration(Context context) {
-            dividerPaint.setColor(context.getResources().getColor(R.color.settings_row_divider));
             categoryTopGap = dp(context, 18);
-            categoryBottomGap = dp(context, 6);
-            dividerInset = dp(context, 48);
-            dividerHeight = dp(context, 1);
+            categoryBottomGap = dp(context, 7);
+            rowVerticalGap = dp(context, 4);
+            backButtonBottomGap = dp(context, 8);
         }
 
         @SuppressLint("RestrictedApi")
@@ -127,30 +173,12 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
             Preference preference = getPreference(parent, position);
             if (preference instanceof PreferenceCategory) {
                 outRect.set(0, categoryTopGap, 0, categoryBottomGap);
+            } else if (preference instanceof BackButtonPreference) {
+                outRect.set(0, 0, 0, backButtonBottomGap);
+            } else if (preference != null) {
+                outRect.set(0, rowVerticalGap, 0, rowVerticalGap);
             } else {
                 outRect.set(0, 0, 0, 0);
-            }
-        }
-
-        @Override
-        public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView parent,
-                               @NonNull RecyclerView.State state) {
-            super.onDrawOver(canvas, parent, state);
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                View child = parent.getChildAt(i);
-                int position = parent.getChildAdapterPosition(child);
-                Preference preference = getPreference(parent, position);
-                if (preference == null || preference instanceof PreferenceCategory
-                        || preference instanceof BackButtonPreference) {
-                    continue;
-                }
-
-                float left = Math.min(child.getRight(), child.getLeft() + dividerInset);
-                float right = child.getRight();
-                float bottom = child.getBottom();
-                if (right > left) {
-                    canvas.drawRect(left, bottom - dividerHeight, right, bottom, dividerPaint);
-                }
             }
         }
     }
