@@ -160,6 +160,19 @@ jobs:
           ccache-key-prefix: glyvor_ccache_v1
           max-size: 1G
 
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GLYVOR_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GLYVOR_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_BASE64" && -n "$KEYSTORE_PASSWORD" ]]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/glyvor.keystore"
+            echo "GLYVOR_KEYSTORE_FILE=$RUNNER_TEMP/glyvor.keystore" >> "$GITHUB_ENV"
+            echo "GLYVOR_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Signing secrets missing; this APK uses a temporary debug key."
+          fi
+
       - name: Create output directory
         run: mkdir -p out
 
