@@ -272,7 +272,7 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
     )
     android = once(
         android,
-        "    let _ = APP.set(app);\n    // Starling: before the settings or the launcher read their start markers.",
+        "    let _ = APP.set(app);\n    // Native engine startup: complete account hand-off before reading start markers.",
         "    // APP is registered before importing the Java account.\n    // Native engine: before the settings or the launcher read their start markers.",
         "Register Android activity before setup",
     )
@@ -347,7 +347,7 @@ fn install_startup_panic_hook() {
     lib_path.write_text(lib, encoding="utf-8")
 
     lib = lib_path.read_text(encoding="utf-8")
-    target = "/// `StarlingActivity.nativeDocumentResult`: the launcher's file picker answered (request 4101)."
+    target = "/// `launcher activity nativeDocumentResult`: the launcher's file picker answered (request 4101)."
     index = lib.find(target)
     if index < 0:
         raise RuntimeError("JNI bridge: nativeDocumentResult export not found")
@@ -404,7 +404,7 @@ import git.artdeell.mojo.authenticator.AuthType;
 import git.artdeell.mojo.authenticator.accounts.Account;
 import git.artdeell.mojo.authenticator.accounts.Accounts;
 """,
-        "StarlingActivity Java account imports")
+        "Native engine activity Java account imports")
 
     text = once(text,
         "    private static native void onStorage(String folder);",
