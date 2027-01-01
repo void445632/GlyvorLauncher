@@ -644,12 +644,32 @@ def build(profile: str, output: Path) -> None:
     copy_file(SOURCE / "research-lock.json", output / "assets" / "native-engine-files-lock.json")
     copy_tree(PACKAGE / "java", output / "java")
 
+    # Keep vendor JNI classes intact while branding generated UI strings and resources as Glyvor.
+    for java_file in (output / "java").rglob("*.java"):
+        source = java_file.read_text(encoding="utf-8")
+        source = source.replace("R.color.starling_", "R.color.glyvor_engine_")
+        source = source.replace("Starling Dev", "Glyvor Engine Dev")
+        source = source.replace("Starling Preview", "Glyvor Engine Preview")
+        source = source.replace("Starling folder", "native-engine data folder")
+        source = source.replace("Starling's folder", "the native engine's data folder")
+        source = source.replace(" inside Starling ", " inside Glyvor Engine ")
+        source = source.replace("Starling's", "the native engine's")
+        source = source.replace('"Starling"', '"Glyvor Engine"')
+        java_file.write_text(source, encoding="utf-8")
+
     res = output / "res"
     shutil.rmtree(res, ignore_errors=True)
     for name in ("diagnostics.xml", "folders.xml", "themes.xml"):
         copy_file(PACKAGE / "res" / "values" / name, res / "values" / name)
     copy_file(PACKAGE / "res" / "values-v31" / "themes.xml",
               res / "values-v31" / "themes.xml")
+    for theme_file in (
+        res / "values" / "themes.xml",
+        res / "values-v31" / "themes.xml",
+    ):
+        theme_source = theme_file.read_text(encoding="utf-8")
+        theme_source = theme_source.replace('name="Starling.Game"', 'name="GlyvorEngine.Game"')
+        theme_file.write_text(theme_source, encoding="utf-8")
 
     source_theme = (SOURCE / "crates/sunrise-theme/src/lib.rs").read_text(encoding="utf-8")
     dark = source_theme.split("pub const DARK: Palette = Palette {", 1)[1].split("};", 1)[0]
