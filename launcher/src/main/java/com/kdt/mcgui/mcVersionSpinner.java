@@ -74,6 +74,7 @@ public class mcVersionSpinner extends ExtendedTextView {
     private View mBottomPanelBackground;
     private int mBottomPanelCollapsedHeight;
     private boolean mBottomPanelExpanded;
+    private boolean mPanelCollapseRequested;
     private boolean mAnimatePanelDismiss = true;
     private int mSelectedIndex;
 
@@ -146,6 +147,7 @@ public class mcVersionSpinner extends ExtendedTextView {
                     hidePopup(true);
                     return;
                 }
+                mPanelCollapseRequested = false;
                 mPopupWindow.showAsDropDown(mcVersionSpinner.this, 0, offset);
                 animateBottomPanel(true, true);
                 // Post() is required for the layout inflation phase
@@ -191,7 +193,7 @@ public class mcVersionSpinner extends ExtendedTextView {
         mPopupWindow.setFocusable(true);
         mPopupWindow.setTouchInterceptor((v, event) -> {
             if(event.getAction() == MotionEvent.ACTION_OUTSIDE){
-                mPopupWindow.dismiss();
+                hidePopup(true);
                 return true;
             }
             return false;
@@ -214,9 +216,11 @@ public class mcVersionSpinner extends ExtendedTextView {
         }
 
         mPopupWindow.setOnDismissListener(() -> {
-            boolean animateCollapse = mAnimatePanelDismiss;
+            if (mBottomPanelExpanded && !mPanelCollapseRequested) {
+                mPanelCollapseRequested = true;
+                animateBottomPanel(false, mAnimatePanelDismiss);
+            }
             mAnimatePanelDismiss = true;
-            animateBottomPanel(false, animateCollapse);
         });
     }
 
@@ -240,7 +244,11 @@ public class mcVersionSpinner extends ExtendedTextView {
         if (expanded && !mBottomPanelExpanded) {
             int measuredHeight = panel.getHeight();
             if (measuredHeight <= 0) {
-                panel.post(() -> animateBottomPanel(true, animate));
+                panel.post(() -> {
+                    if (mPopupWindow != null && mPopupWindow.isShowing()) {
+                        animateBottomPanel(true, animate);
+                    }
+                });
                 return;
             }
 
@@ -308,6 +316,7 @@ public class mcVersionSpinner extends ExtendedTextView {
         params.height = 0;
         panel.setLayoutParams(params);
         mBottomPanelExpanded = false;
+        mPanelCollapseRequested = false;
     }
 
     private View getBottomPanelBackground() {
@@ -328,6 +337,10 @@ public class mcVersionSpinner extends ExtendedTextView {
     private void hidePopup(boolean animate) {
         if(mPopupWindow == null) return;
         mAnimatePanelDismiss = animate;
+        if (mBottomPanelExpanded && !mPanelCollapseRequested) {
+            mPanelCollapseRequested = true;
+            animateBottomPanel(false, animate);
+        }
         if(!animate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             mPopupWindow.setExitTransition(null);
             mPopupWindow.dismiss();
