@@ -7,7 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 
-import androidx.core.graphics.ColorUtils;
+import androidx.core.content.res.ResourcesCompat;
 
 import git.artdeell.mojo.R;
 
@@ -97,9 +97,9 @@ public class InstanceAdapter extends BaseAdapter {
 
         // Set selected background if needed
         if(idx == mSelectionIndex && displaySelection) {
-            extendedTextView.setBackgroundColor(ColorUtils.setAlphaComponent(0xFFD50308, 30));
+            extendedTextView.setBackgroundColor(ResourcesCompat.getColor(v.getResources(), R.color.glyvor_red_soft, v.getContext().getTheme()));
         }else {
-            extendedTextView.setBackgroundColor(Color.TRANSPARENT);
+            extendedTextView.setBackgroundColor(ResourcesCompat.getColor(v.getResources(), R.color.background_bottom_bar, v.getContext().getTheme()));
         }
     }
 
@@ -107,7 +107,7 @@ public class InstanceAdapter extends BaseAdapter {
         ExtendedTextView extendedTextView = (ExtendedTextView) v;
         extendedTextView.setCompoundDrawablesRelative(extra.icon, null, extendedTextView.getCompoundsDrawables()[2], null);
         extendedTextView.setText(extra.name);
-        extendedTextView.setBackgroundColor(Color.TRANSPARENT);
+        extendedTextView.setBackgroundColor(ResourcesCompat.getColor(v.getResources(), R.color.background_bottom_bar, v.getContext().getTheme()));
     }
 
     public void setView(View v, int index, boolean displaySelection) {
