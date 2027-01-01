@@ -74,7 +74,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "git.artdeell.mjlaunch"
+        applicationId "io.github.void445632.glyvor"
         minSdkVersion 21
         targetSdkVersion 36
         versionCode getDateSeconds()
@@ -97,14 +97,27 @@ android {
         }
     }
 
+    // Stable signing key, supplied by CI secrets. Without it the local debug key is used.
+    def glyvorKeystore = System.getenv("GLYVOR_KEYSTORE_FILE")
+    if (glyvorKeystore) {
+        signingConfigs {
+            debug {
+                storeFile file(glyvorKeystore)
+                storePassword System.getenv("GLYVOR_KEYSTORE_PASSWORD")
+                keyAlias "glyvor"
+                keyPassword System.getenv("GLYVOR_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix '.debug'
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            resValue 'string', 'application_package', 'git.artdeell.mjlaunch.debug'
-            resValue 'string', 'storageProviderAuthorities', 'git.artdeell.mjlaunch.scoped.gamefolder.debug'
+            resValue 'string', 'application_package', 'io.github.void445632.glyvor.debug'
+            resValue 'string', 'storageProviderAuthorities', 'io.github.void445632.glyvor.scoped.gamefolder.debug'
         }
         proguard {
             initWith debug
@@ -124,8 +137,8 @@ android {
             // defaultConfig already set
             // multiDexEnabled = true
             // debuggable = true
-            resValue 'string', 'storageProviderAuthorities', 'git.artdeell.mjlaunch.scoped.gamefolder'
-            resValue 'string', 'application_package', 'git.artdeell.mjlaunch'
+            resValue 'string', 'storageProviderAuthorities', 'io.github.void445632.glyvor.scoped.gamefolder'
+            resValue 'string', 'application_package', 'io.github.void445632.glyvor'
         }
     }
 
