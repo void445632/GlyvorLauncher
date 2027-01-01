@@ -2,7 +2,6 @@ package com.kdt.mcgui;
 
 import android.content.*;
 import android.util.*;
-import android.graphics.*;
 import android.widget.EditText;
 
 public class MineEditText extends androidx.appcompat.widget.AppCompatEditText {
@@ -17,7 +16,9 @@ public class MineEditText extends androidx.appcompat.widget.AppCompatEditText {
 	}
 
 	public void init() {
-		setBackgroundColor(Color.parseColor("#131313"));
-		setPadding(5, 5, 5, 5);
+		setBackgroundResource(git.artdeell.mojo.R.drawable.edit_text_background);
+		setTextColor(getResources().getColor(git.artdeell.mojo.R.color.primary_text));
+		int pad = Math.round(12 * getResources().getDisplayMetrics().density);
+		setPadding(pad, 0, pad, 0);
 	}
 }
