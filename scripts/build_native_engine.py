@@ -674,12 +674,34 @@ def build(profile: str, output: Path) -> None:
         copy_file(PACKAGE / "res" / "values" / name, res / "values" / name)
     copy_file(PACKAGE / "res" / "values-v31" / "themes.xml",
               res / "values-v31" / "themes.xml")
+
+    diagnostics = res / "values" / "diagnostics.xml"
+    diagnostics_text = diagnostics.read_text(encoding="utf-8")
+    diagnostics_text = diagnostics_text.replace(
+        "Starling did not finish starting last time",
+        "Glyvor Launcher did not finish starting last time",
+    ).replace(
+        "Starling starts with %1$s next time",
+        "Glyvor Engine starts with %1$s next time",
+    )
+    diagnostics.write_text(diagnostics_text, encoding="utf-8")
+
+    folders = res / "values" / "folders.xml"
+    folders_text = folders.read_text(encoding="utf-8")
+    folders_text = folders_text.replace(
+        "choose Starling in its menu",
+        "choose Glyvor Launcher in its menu",
+    )
+    folders.write_text(folders_text, encoding="utf-8")
+
     for theme_file in (
         res / "values" / "themes.xml",
         res / "values-v31" / "themes.xml",
     ):
         theme_source = theme_file.read_text(encoding="utf-8")
         theme_source = theme_source.replace('name="Starling.Game"', 'name="GlyvorEngine.Game"')
+        theme_source = theme_source.replace("StarlingActivity", "Glyvor Launcher activity")
+        theme_source = theme_source.replace("@mipmap/ic_launcher", "@mipmap/ic_glyvor")
         theme_file.write_text(theme_source, encoding="utf-8")
 
     source_theme = (SOURCE / "crates/sunrise-theme/src/lib.rs").read_text(encoding="utf-8")
