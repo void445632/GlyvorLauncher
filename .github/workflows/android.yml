@@ -160,18 +160,22 @@ jobs:
           ccache-key-prefix: glyvor_ccache_v1
           max-size: 1G
 
-      - name: Restore signing key
+      - name: Restore and validate stable signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.GLYVOR_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.GLYVOR_KEYSTORE_PASSWORD }}
         run: |
-          if [[ -n "$KEYSTORE_BASE64" && -n "$KEYSTORE_PASSWORD" ]]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/glyvor.keystore"
-            echo "GLYVOR_KEYSTORE_FILE=$RUNNER_TEMP/glyvor.keystore" >> "$GITHUB_ENV"
-            echo "GLYVOR_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          else
-            echo "::warning::Signing secrets missing; this APK uses a temporary debug key."
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Stable signing secrets are required. Configure GLYVOR_KEYSTORE_BASE64 and GLYVOR_KEYSTORE_PASSWORD in repository Actions secrets."
+            exit 1
           fi
+
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/glyvor.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/glyvor.keystore" \
+            -storepass "$KEYSTORE_PASSWORD" -alias glyvor > /dev/null
+
+          echo "GLYVOR_KEYSTORE_FILE=$RUNNER_TEMP/glyvor.keystore" >> "$GITHUB_ENV"
+          echo "GLYVOR_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Create output directory
         run: mkdir -p out
@@ -189,6 +193,11 @@ jobs:
           if [[ "$BUILD_NORUNTIME" == "true" ]]; then
             cp launcher/build/outputs/apk/noruntime/debug/launcher-noruntime-debug.apk out/GlyvorLauncher-debug-noruntime.apk
           fi
+
+      - name: Verify stable APK signer
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/GlyvorLauncher-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/GlyvorLauncher-debug-noruntime.apk
 
       - name: Generate checksums
         run: |
