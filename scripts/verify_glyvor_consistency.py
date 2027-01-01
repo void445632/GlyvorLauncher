@@ -2,6 +2,7 @@
 """Fail fast when launcher branding, manifest, resources, or Gradle wiring drift apart."""
 from __future__ import annotations
 
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -136,6 +137,19 @@ def main() -> int:
             and 'Glyvor Engine: the restart screen' in bridge_text,
             "Native-engine Rust Logcat tag/message branding patch is missing",
         )
+
+    # Contract between the Java downloader and the engine: same completion marker name.
+    downloader = LAUNCHER / "src/main/java/git/artdeell/mojo/instances/NativeEngineFilesDownloader.java"
+    accounts_rs = ROOT / "native-engine/crates/sunrise-client/src/accounts.rs"
+    require(downloader.is_file() and accounts_rs.is_file(), "Downloader or engine accounts.rs is missing")
+    if downloader.is_file() and accounts_rs.is_file():
+        java = re.search(r'String MARKER = "([^"]+)"', downloader.read_text(encoding="utf-8"))
+        rust = re.search(r'const FILES_DONE: &str = "([^"]+)"', accounts_rs.read_text(encoding="utf-8"))
+        require(bool(java and rust) and java.group(1) == rust.group(1),
+                "Java download marker does not match the engine's FILES_DONE")
+    if bridge_script.is_file():
+        require("STARTUP_DECISION" not in bridge_script.read_text(encoding="utf-8"),
+                "Blocking startup wait is back: it deadlocks the Android UI thread")
 
     styles_path = LAUNCHER / "src/main/res/values/styles.xml"
     if styles_path.is_file():
