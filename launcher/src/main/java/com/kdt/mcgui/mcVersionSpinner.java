@@ -2,8 +2,13 @@ package com.kdt.mcgui;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.transition.Slide;
 import android.transition.Transition;
@@ -12,6 +17,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ListView;
@@ -64,6 +70,11 @@ public class mcVersionSpinner extends ExtendedTextView {
     private PopupWindow mPopupWindow = null;
     private Transition mPopupEnterTransition;
     private Transition mPopupExitTransition;
+    private ValueAnimator mBottomPanelAnimator;
+    private View mBottomPanelBackground;
+    private int mBottomPanelCollapsedTopMargin;
+    private boolean mBottomPanelMarginCaptured;
+    private boolean mAnimatePanelDismiss = true;
     private int mSelectedIndex;
 
     private final InstanceAdapter mProfileAdapter = new InstanceAdapter(new InstanceAdapterExtra[]{
@@ -132,10 +143,11 @@ public class mcVersionSpinner extends ExtendedTextView {
                 if(mPopupWindow == null) getPopupWindow();
 
                 if(mPopupWindow.isShowing()){
-                    mPopupWindow.dismiss();
+                    hidePopup(true);
                     return;
                 }
                 mPopupWindow.showAsDropDown(mcVersionSpinner.this, 0, offset);
+                animateBottomPanel(true, true);
                 // Post() is required for the layout inflation phase
                 post(() -> mListView.setSelection(mSelectedIndex));
             }
@@ -168,9 +180,10 @@ public class mcVersionSpinner extends ExtendedTextView {
         });
 
         mPopupWindow = new PopupWindow(mListView, MATCH_PARENT, getContext().getResources().getDimensionPixelOffset(R.dimen._184sdp));
-        mPopupWindow.setElevation(5);
-        mPopupWindow.setBackgroundDrawable(
-                ResourcesCompat.getDrawable(getResources(), R.drawable.bg_version_popup, null));
+        // Keep the popup window transparent: the expanded footer behind it is the
+        // only visible surface, so the version list reads as one continuous panel.
+        mPopupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        mPopupWindow.setElevation(0f);
         mPopupWindow.setClippingEnabled(false);
 
         // Block clicking outside of the popup window
@@ -199,15 +212,96 @@ public class mcVersionSpinner extends ExtendedTextView {
             mPopupWindow.setEnterTransition(mPopupEnterTransition);
             mPopupWindow.setExitTransition(mPopupExitTransition);
         }
+
+        mPopupWindow.setOnDismissListener(() -> {
+            boolean animateCollapse = mAnimatePanelDismiss;
+            mAnimatePanelDismiss = true;
+            animateBottomPanel(false, animateCollapse);
+        });
+    }
+
+    /**
+     * Expands or collapses the footer background behind the version list.
+     * Moving the existing top constraint keeps the footer and list as one surface;
+     * the transparent PopupWindow only renders the clickable version rows.
+     */
+    private void animateBottomPanel(boolean expanded, boolean animate) {
+        View panel = getBottomPanelBackground();
+        if (panel == null || !mBottomPanelMarginCaptured) return;
+
+        ViewGroup.LayoutParams rawParams = panel.getLayoutParams();
+        if (!(rawParams instanceof ViewGroup.MarginLayoutParams)) return;
+
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) rawParams;
+        int currentMargin = params.topMargin;
+        int panelExtension = getResources().getDimensionPixelOffset(R.dimen._184sdp);
+        int targetMargin = expanded
+                ? mBottomPanelCollapsedTopMargin - panelExtension
+                : mBottomPanelCollapsedTopMargin;
+
+        if (mBottomPanelAnimator != null) {
+            mBottomPanelAnimator.cancel();
+            mBottomPanelAnimator = null;
+        }
+
+        if (!animate || currentMargin == targetMargin) {
+            params.topMargin = targetMargin;
+            panel.setLayoutParams(params);
+            return;
+        }
+
+        ValueAnimator animator = ValueAnimator.ofInt(currentMargin, targetMargin);
+        animator.setDuration(expanded ? 240L : 180L);
+        animator.setInterpolator(expanded
+                ? new DecelerateInterpolator(1.2f)
+                : new AccelerateInterpolator(1.2f));
+        animator.addUpdateListener(valueAnimator -> {
+            ViewGroup.LayoutParams currentParams = panel.getLayoutParams();
+            if (currentParams instanceof ViewGroup.MarginLayoutParams) {
+                ((ViewGroup.MarginLayoutParams) currentParams).topMargin =
+                        (Integer) valueAnimator.getAnimatedValue();
+                panel.setLayoutParams(currentParams);
+            }
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (mBottomPanelAnimator == animator) mBottomPanelAnimator = null;
+            }
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                if (mBottomPanelAnimator == animator) mBottomPanelAnimator = null;
+            }
+        });
+        mBottomPanelAnimator = animator;
+        animator.start();
+    }
+
+    private View getBottomPanelBackground() {
+        if (mBottomPanelBackground == null) {
+            View root = getRootView();
+            if (root != null) {
+                mBottomPanelBackground = root.findViewById(R.id._background_display_view);
+            }
+            if (mBottomPanelBackground != null) {
+                ViewGroup.LayoutParams params = mBottomPanelBackground.getLayoutParams();
+                if (params instanceof ViewGroup.MarginLayoutParams) {
+                    mBottomPanelCollapsedTopMargin =
+                            ((ViewGroup.MarginLayoutParams) params).topMargin;
+                    mBottomPanelMarginCaptured = true;
+                }
+            }
+        }
+        return mBottomPanelBackground;
     }
 
     private void hidePopup(boolean animate) {
         if(mPopupWindow == null) return;
+        mAnimatePanelDismiss = animate;
         if(!animate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            mPopupWindow.setEnterTransition(null);
             mPopupWindow.setExitTransition(null);
             mPopupWindow.dismiss();
-            mPopupWindow.setEnterTransition(mPopupEnterTransition);
             mPopupWindow.setExitTransition(mPopupExitTransition);
         }else {
             mPopupWindow.dismiss();
