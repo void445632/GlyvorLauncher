@@ -9,11 +9,9 @@ import de.undercouch.gradle.tasks.download.Download
 static def getDate() { return new Date().format('yyyyMMdd') }
 
 static def getDateSeconds() {
-    if (System.getenv("GITHUB_ACTIONS") == "true") {
-        return Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER"))
-    } else {
-        return 172005
-    }
+    // Use one UTC epoch-based counter for both local and CI builds.
+    // This keeps versionCode increasing when switching between build sources.
+    return ((System.currentTimeMillis() / 1000L) - 1704067200L) as int
 }
 
 def getVersionName = {
@@ -74,7 +72,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "io.github.void445632.glyvor"
+        applicationId "git.artdeell.mjlaunch"
         minSdkVersion 21
         targetSdkVersion 36
         versionCode getDateSeconds()
@@ -116,8 +114,8 @@ android {
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            resValue 'string', 'application_package', 'io.github.void445632.glyvor.debug'
-            resValue 'string', 'storageProviderAuthorities', 'io.github.void445632.glyvor.scoped.gamefolder.debug'
+            resValue 'string', 'application_package', 'git.artdeell.mjlaunch.debug'
+            resValue 'string', 'storageProviderAuthorities', 'git.artdeell.mjlaunch.scoped.gamefolder.debug'
         }
         proguard {
             initWith debug
@@ -137,8 +135,8 @@ android {
             // defaultConfig already set
             // multiDexEnabled = true
             // debuggable = true
-            resValue 'string', 'storageProviderAuthorities', 'io.github.void445632.glyvor.scoped.gamefolder'
-            resValue 'string', 'application_package', 'io.github.void445632.glyvor'
+            resValue 'string', 'storageProviderAuthorities', 'git.artdeell.mjlaunch.scoped.gamefolder'
+            resValue 'string', 'application_package', 'git.artdeell.mjlaunch'
         }
     }
 
