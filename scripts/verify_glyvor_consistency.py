@@ -77,6 +77,19 @@ def main() -> int:
             (ROOT / "native-bridge/jni_bindings").is_dir(),
             "The native-bridge/jni_bindings submodule directory is unavailable",
         )
+        require(
+            (ROOT / "native-bridge/CMakeLists.txt").is_file(),
+            "The native-bridge CMakeLists.txt is unavailable; the MojoExec submodule is not checked out",
+        )
+
+    jni_cmake = LAUNCHER / "src/main/jni/CMakeLists.txt"
+    if jni_cmake.is_file():
+        cmake_text = jni_cmake.read_text(encoding="utf-8")
+        require(
+            "GLYVOR_NATIVE_BRIDGE_DIR" in cmake_text
+            and "add_library(glyvor_native_bridge ALIAS mojoexec)" in cmake_text,
+            "JNI CMake must resolve the root MojoExec submodule and alias its mojoexec target",
+        )
 
     if icon_provider.is_file():
         provider_text = icon_provider.read_text(encoding="utf-8")

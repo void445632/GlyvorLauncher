@@ -11,7 +11,24 @@ endif()
 
 # ------ Native bridge ------
 
-add_subdirectory(native-bridge)
+# MojoExec is a root-level submodule. Resolve it from this file instead of
+# relying on the legacy JNI symlink, which may not resolve in Gradle's CMake build.
+get_filename_component(
+    GLYVOR_NATIVE_BRIDGE_DIR
+    "${CMAKE_CURRENT_LIST_DIR}/../../../../native-bridge"
+    REALPATH
+)
+if(NOT EXISTS "${GLYVOR_NATIVE_BRIDGE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "MojoExec submodule CMakeLists.txt not found: ${GLYVOR_NATIVE_BRIDGE_DIR}")
+endif()
+add_subdirectory("${GLYVOR_NATIVE_BRIDGE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/native-bridge")
+
+# Keep the launcher's descriptive target name while linking the upstream MojoExec target.
+if(TARGET mojoexec AND NOT TARGET glyvor_native_bridge)
+    add_library(glyvor_native_bridge ALIAS mojoexec)
+else()
+    message(FATAL_ERROR "MojoExec did not define the expected 'mojoexec' target")
+endif()
 
 # ------   GLFW   ------
 
