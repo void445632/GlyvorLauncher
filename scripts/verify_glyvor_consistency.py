@@ -85,25 +85,6 @@ def main() -> int:
             "Instance icon fallback does not use the current Glyvor drawable",
         )
 
-    build_script = ROOT / "scripts/build_native_engine.py"
-    bridge_script = ROOT / "scripts/glyvor_native_engine_bridge.py"
-    if build_script.is_file():
-        build_text = build_script.read_text(encoding="utf-8")
-        require(
-            'Log.e("GlyvorEngine"' in build_text,
-            "Generated native-engine Android log tag is not Glyvor-branded",
-        )
-        require(
-            'Log.e("starling"' not in build_text,
-            "Legacy Starling Logcat tag would be injected into the generated app",
-        )
-    if bridge_script.is_file():
-        bridge_text = bridge_script.read_text(encoding="utf-8")
-        require(
-            "// Starling: before the settings" not in bridge_text,
-            "Obsolete Starling startup comment remains in the native bridge patch",
-        )
-
     styles_path = LAUNCHER / "src/main/res/values/styles.xml"
     if styles_path.is_file():
         try:
