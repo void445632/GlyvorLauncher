@@ -121,6 +121,11 @@ def main() -> int:
             "StarlingActivity.nativeDocumentResult" in bridge_text,
             "Pinned upstream JNI hook marker changed; native patch may no longer apply",
         )
+        require(
+            'let tag = c"starling";' in bridge_text
+            and 'let tag = c"GlyvorEngine";' in bridge_text,
+            "Native-engine Rust Logcat tag replacement is missing from the source patch",
+        )
 
     styles_path = LAUNCHER / "src/main/res/values/styles.xml"
     if styles_path.is_file():

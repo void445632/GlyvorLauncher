@@ -134,6 +134,18 @@ pub fn apply_external_account() -> Result<bool, String> {
     android = android_path.read_text(encoding="utf-8")
     android = once(
         android,
+        "/// The game's console lines in logcat, under the tag `starling`.",
+        "/// The game's console lines in logcat, under the tag `GlyvorEngine`.",
+        "Brand native-engine Logcat documentation",
+    )
+    android = once(
+        android,
+        '    let tag = c"starling";',
+        '    let tag = c"GlyvorEngine";',
+        "Brand native-engine Android Logcat tag",
+    )
+    android = once(
+        android,
         """    let private: PathBuf = app
         .internal_data_path()
         .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
