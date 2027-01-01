@@ -552,7 +552,7 @@ public final class AmberHome {
                     android.os.Process.is64Bit() ? "16777216" : "8388608", false);
             Os.setenv("GLYVOR_NATIVE_ENGINE_PRIVATE", AmberHome.privateDir(this).getAbsolutePath(), true);
         } catch (ErrnoException e) {
-            android.util.Log.e("starling", "Cannot set Rust instance folder", e);
+            android.util.Log.e("GlyvorEngine", "Cannot set native engine instance folder", e);
         }
         String stamp = NativeMods.stamp(this);""",
         "NativeActivity Rust instance environment",
