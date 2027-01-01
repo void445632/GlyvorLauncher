@@ -185,12 +185,15 @@ public final class RustEngineLauncher {
         Thread worker = new Thread(() -> {
             try {
                 File privateDir = io.github.juanluci.starling.AmberHome.privateDir(activity);
-                File minecraftRoot = new File(privateDir, "minecraft");
-                NativeEngineFilesDownloader.ensure(activity, minecraftRoot,
-                        (percent, completed, total, doneBytes, totalBytes) -> {
-                            String message = "Glyvor Engine files: " + percent + "% (" + completed + "/" + total + ")";
-                            ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, percent, message);
-                        });
+                // The engine deletes minecraft/ once its prepared resources are loaded.
+                if (!hasPreparedResources(privateDir)) {
+                    File minecraftRoot = new File(privateDir, "minecraft");
+                    NativeEngineFilesDownloader.ensure(activity, minecraftRoot,
+                            (percent, completed, total, doneBytes, totalBytes) -> {
+                                String message = "Glyvor Engine files: " + percent + "% (" + completed + "/" + total + ")";
+                                ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, percent, message);
+                            });
+                }
                 activity.runOnUiThread(() -> {
                     ProgressLayout.clearProgress(ProgressLayout.DOWNLOAD_GAME);
                     LAUNCHING.set(false);
@@ -212,6 +215,13 @@ public final class RustEngineLauncher {
             }
         }, "glyvor-native-engine-download");
         worker.start();
+    }
+
+    /** The files the engine requires before it drops its downloads (preparer.rs). */
+    private static boolean hasPreparedResources(File privateDir) {
+        File resources = new File(privateDir, "resources");
+        return new File(resources, "sunrise-resources.json").isFile()
+                && new File(resources, "assets/minecraft/sounds.json").isFile();
     }
 
     private static String readText(File file) throws java.io.IOException {
