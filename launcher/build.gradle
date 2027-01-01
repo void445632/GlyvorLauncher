@@ -139,10 +139,10 @@ android {
 
     sourceSets {
         main {
-            java.srcDir("$buildDir/generated/starling/java")
-            assets.srcDir("$buildDir/generated/starling/assets")
-            res.srcDir("$buildDir/generated/starling/res")
-            jniLibs.srcDir("$buildDir/generated/starling/jniLibs")
+            java.srcDir("$buildDir/generated/native-engine/java")
+            assets.srcDir("$buildDir/generated/native-engine/assets")
+            res.srcDir("$buildDir/generated/native-engine/res")
+            jniLibs.srcDir("$buildDir/generated/native-engine/jniLibs")
         }
     }
 

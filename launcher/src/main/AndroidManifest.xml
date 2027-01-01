@@ -29,7 +29,7 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
 
     <application
-        android:name=".MojoApplication"
+        android:name=".GlyvorApplication"
         android:allowBackup="true"
         android:extractNativeLibs="true"
         android:allowNativeHeapPointerTagging="false"
@@ -41,7 +41,7 @@
         android:process=":launcher"
         android:resizeableActivity="true"
         android:roundIcon="@mipmap/ic_glyvor"
-        android:theme="@style/MojoLauncher.AppTheme"
+        android:theme="@style/GlyvorLauncher.AppTheme"
         android:networkSecurityConfig="@xml/netconfig"
         android:enableOnBackInvokedCallback="false"
         tools:ignore="UnusedAttribute">
@@ -122,15 +122,15 @@
             android:process=":game"
             android:screenOrientation="sensorLandscape" />
 
-        <!-- Starling is embedded as a second native engine in this APK. -->
+        <!-- Embedded native game engine components. -->
         <activity
             android:name="io.github.juanluci.starling.GameActivity"
             android:exported="false"
-            android:process=":starling"
+            android:process=":glyvor_engine"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:resizeableActivity="false"
-            android:theme="@style/Starling.Game"
+            android:theme="@style/GlyvorEngine.Game"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender"
             tools:ignore="MissingClass">
             <meta-data android:name="android.app.lib_name" android:value="sunrise_android" />
@@ -139,8 +139,8 @@
         <activity
             android:name="io.github.juanluci.starling.LauncherActivity"
             android:exported="false"
-            android:process=":starling_launcher"
-            android:taskAffinity="${applicationId}.starling_launcher"
+            android:process=":glyvor_engine_launcher"
+            android:taskAffinity="${applicationId}.glyvor_engine_launcher"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
@@ -148,14 +148,14 @@
         <activity
             android:name="io.github.juanluci.starling.DiagnosticsActivity"
             android:exported="false"
-            android:process=":starling_diagnostics"
-            android:theme="@style/Starling.Game"
+            android:process=":glyvor_engine_diagnostics"
+            android:theme="@style/GlyvorEngine.Game"
             android:hardwareAccelerated="false"
             tools:ignore="MissingClass" />
         <service
             android:name="io.github.juanluci.starling.WorkService"
             android:exported="false"
-            android:process=":starling"
+            android:process=":glyvor_engine"
             android:foregroundServiceType="dataSync"
             tools:ignore="MissingClass" />
         <provider
@@ -168,7 +168,7 @@
             android:name="io.github.juanluci.starling.GameFolderProvider"
             android:authorities="${applicationId}.documents"
             android:exported="true"
-            android:process=":starling_documents"
+            android:process=":glyvor_engine_documents"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS"
             tools:ignore="MissingClass">

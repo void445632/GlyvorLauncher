@@ -9,9 +9,9 @@ if(CCACHE_PROGRAM)
 	message(STATUS "Using ccache: ${CCACHE_PROGRAM}")
 endif()
 
-# ------ MojoExec ------
+# ------ Native bridge ------
 
-add_subdirectory(mojoexec)
+add_subdirectory(native-bridge)
 
 # ------   GLFW   ------
 
@@ -42,7 +42,7 @@ target_link_libraries(SDL3-shared PRIVATE mojoexec)
 
 # ----------------------
 
-project("MojoLauncher")
+project("GlyvorLauncher")
 
 add_library(mojort SHARED
         jvm_hooks/emui_iterator_fix_hook.c
