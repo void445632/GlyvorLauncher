@@ -12,6 +12,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.ListView;
 import android.widget.PopupWindow;
 
@@ -60,7 +62,8 @@ public class mcVersionSpinner extends ExtendedTextView {
     /* The class is in charge of displaying its own list with adapter content being known in advance */
     private ListView mListView = null;
     private PopupWindow mPopupWindow = null;
-    private Object mPopupAnimation;
+    private Transition mPopupEnterTransition;
+    private Transition mPopupExitTransition;
     private int mSelectedIndex;
 
     private final InstanceAdapter mProfileAdapter = new InstanceAdapter(new InstanceAdapterExtra[]{
@@ -166,6 +169,8 @@ public class mcVersionSpinner extends ExtendedTextView {
 
         mPopupWindow = new PopupWindow(mListView, MATCH_PARENT, getContext().getResources().getDimensionPixelOffset(R.dimen._184sdp));
         mPopupWindow.setElevation(5);
+        mPopupWindow.setBackgroundDrawable(
+                ResourcesCompat.getDrawable(getResources(), R.drawable.bg_version_popup, null));
         mPopupWindow.setClippingEnabled(false);
 
         // Block clicking outside of the popup window
@@ -180,11 +185,19 @@ public class mcVersionSpinner extends ExtendedTextView {
         });
 
 
-        // Custom animation, nice slide in
+        // Animate the version panel upward when opening and downward when closing.
+        // Separate transition instances keep enter and exit timing independent.
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M){
-            mPopupAnimation = new Slide(Gravity.BOTTOM);
-            mPopupWindow.setEnterTransition((Transition) mPopupAnimation);
-            mPopupWindow.setExitTransition((Transition) mPopupAnimation);
+            mPopupEnterTransition = new Slide(Gravity.BOTTOM);
+            mPopupEnterTransition.setDuration(240);
+            mPopupEnterTransition.setInterpolator(new DecelerateInterpolator(1.2f));
+
+            mPopupExitTransition = new Slide(Gravity.BOTTOM);
+            mPopupExitTransition.setDuration(180);
+            mPopupExitTransition.setInterpolator(new AccelerateInterpolator(1.2f));
+
+            mPopupWindow.setEnterTransition(mPopupEnterTransition);
+            mPopupWindow.setExitTransition(mPopupExitTransition);
         }
     }
 
@@ -194,8 +207,8 @@ public class mcVersionSpinner extends ExtendedTextView {
             mPopupWindow.setEnterTransition(null);
             mPopupWindow.setExitTransition(null);
             mPopupWindow.dismiss();
-            mPopupWindow.setEnterTransition((Transition) mPopupAnimation);
-            mPopupWindow.setExitTransition((Transition) mPopupAnimation);
+            mPopupWindow.setEnterTransition(mPopupEnterTransition);
+            mPopupWindow.setExitTransition(mPopupExitTransition);
         }else {
             mPopupWindow.dismiss();
         }
