@@ -35,14 +35,14 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
             android:layout_marginTop="@dimen/padding_large"
-            android:text="@string/create_instance_rust_starling" />
+            android:text="@string/create_instance_native_engine" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
             android:layout_marginTop="4dp"
-            android:text="@string/create_instance_rust_starling_description"
+            android:text="@string/create_instance_native_engine_description"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="12sp" />
 
