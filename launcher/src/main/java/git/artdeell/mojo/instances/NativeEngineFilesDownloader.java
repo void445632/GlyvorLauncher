@@ -32,12 +32,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Downloads Starling's pinned Minecraft files from Mojang before the native game starts.
+ * Downloads the pinned Minecraft files for the native engine from Mojang before the native game starts.
  * The manifest and every downloaded artifact are SHA-1 verified and committed through .part
- * files. A completion marker is written last, in the format Starling's preparer already reads.
+ * files. A completion marker is written last, in the format the native engine preparer already reads.
  */
-public final class StarlingFilesDownloader {
-    private static final String LOCK_ASSET = "starling-files-lock.json";
+public final class NativeEngineFilesDownloader {
+    private static final String LOCK_ASSET = "native-engine-files-lock.json";
     private static final String MARKER = "starling-files.json";
     private static final String META_BASE = "https://piston-meta.mojang.com";
     private static final String ASSET_BASE = "https://resources.download.minecraft.net";
@@ -146,7 +146,7 @@ public final class StarlingFilesDownloader {
         }
     }
 
-    private StarlingFilesDownloader() {
+    private NativeEngineFilesDownloader() {
     }
 
     public static void ensure(Context context, File root, ProgressListener listener) throws Exception {

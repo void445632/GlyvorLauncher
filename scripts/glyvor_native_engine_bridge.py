@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pinned integration layer between Glyvor Java account selection and Starling's native engine."""
+"""Pinned integration layer between Glyvor Java account selection and its native engine."""
 from pathlib import Path
 
 
@@ -57,7 +57,7 @@ pub fn queue_external_account(
     Ok(())
 }
 
-/// Import Java metadata into Starling and install an in-memory Minecraft session.
+/// Import Java metadata into the native engine and install an in-memory Minecraft session.
 pub fn apply_external_account() -> Result<bool, String> {
     let pending = EXTERNAL_PENDING.get_or_init(|| Mutex::new(None))
         .lock().unwrap_or_else(PoisonError::into_inner).clone();
@@ -137,7 +137,7 @@ pub fn apply_external_account() -> Result<bool, String> {
         """    let private: PathBuf = app
         .internal_data_path()
         .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
-        """    let private: PathBuf = std::env::var_os("GLYVOR_STARLING_PRIVATE")
+        """    let private: PathBuf = std::env::var_os("GLYVOR_NATIVE_ENGINE_PRIVATE")
         .map(PathBuf::from)
         .or_else(|| app.internal_data_path())
         .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));""",
@@ -180,7 +180,7 @@ fn ask_startup_retry(error: &str) -> bool {
     }
 }
 
-/// Use Starling's hash-verifying downloader and resource preparer without its launcher UI.
+/// Use the native engine's hash-verifying downloader and resource preparer without its launcher UI.
 fn prepare_external_game(private: &Path) -> Result<(), String> {
     let resources = private.join("resources");
     let _ = crate::preparer::set_aside_stale(&resources);
@@ -268,11 +268,11 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
     };
     let mut notes = Vec::new();
     let folder = game_folder(&private, &mut notes);""",
-        "Import Java account before Starling owner gate",
+        "Import Java account before native-engine owner gate",
     )
     android = once(
         android,
-        "    let _ = APP.set(app);\n    // Starling: before the settings or the launcher read their start markers.",
+        "    let _ = APP.set(app);\n    // Native engine: before the settings or the launcher read their start markers.",
         "    // APP is registered before importing the Java account.\n    // Starling: before the settings or the launcher read their start markers.",
         "Register Android activity before setup",
     )
@@ -318,10 +318,10 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
     # It writes directly to logcat because the file logger is not ready yet.
     lib_path = source / "crates/sunrise-client/src/android_lib.rs"
     lib = lib_path.read_text(encoding="utf-8")
-    panic_hook = r'''/// Install a direct Android logcat panic hook before any Starling startup work.
+    panic_hook = r'''/// Install a direct Android logcat panic hook before any native engine startup work.
 fn install_startup_panic_hook() {
     std::panic::set_hook(Box::new(|info| {
-        let mut message = format!("Glyvor/Starling Rust panic: {info}");
+        let mut message = format!("Glyvor native-engine panic: {info}");
         if let Some(location) = info.location() {
             message.push_str(&format!(" at {}:{}:{}", location.file(), location.line(), location.column()));
         }

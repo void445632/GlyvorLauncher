@@ -32,11 +32,17 @@ public class Instance extends DisplayInstance {
     protected Instance() {
     }
 
-    public File getStarlingDirectory() {
+    public File getNativeEngineDirectory() {
         if (!isRustEngine() || mInstanceRoot == null) {
             throw new IllegalStateException("Not a Rust engine instance");
         }
-        return new File(mInstanceRoot, "starling");
+        File current = new File(mInstanceRoot, "native-engine");
+        File legacy = new File(mInstanceRoot, "starling");
+        if (!current.exists() && legacy.isDirectory()) {
+            // Keep existing engine data after the directory rename.
+            if (!legacy.renameTo(current)) return legacy;
+        }
+        return current;
     }
 
     @Override

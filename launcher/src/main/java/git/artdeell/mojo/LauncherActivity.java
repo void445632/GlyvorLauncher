@@ -164,7 +164,7 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_mojo_ui);
+        setContentView(R.layout.activity_launcher_ui);
         MoJsonDownloader.prepareSubstitutionMap(getAssets());
 
         try {
@@ -186,7 +186,7 @@ public class LauncherActivity extends BaseActivity {
         );
         checkNotificationPermission();
         if(LauncherPreferences.PREF_MIGRATION_NOTICE)
-            MojoApplication.sExecutorService.submit(this::checkPreviousInstalls);
+            GlyvorApplication.sExecutorService.submit(this::checkPreviousInstalls);
 
         mNotificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         ProgressKeeper.addTaskCountListener(mDoubleLaunchPreventionListener);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and stage Starling 0.9.3 as Glyvor's embedded Rust engine."""
+"""Build and stage Glyvor's embedded native Rust engine."""
 from __future__ import annotations
 
 import importlib.util
@@ -10,9 +10,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "starling"
+SOURCE = ROOT / "native-engine"
 PACKAGE = SOURCE / "packaging" / "android"
-JAVA = PACKAGE / "java" / "io" / "github" / "juanluci" / "starling"
+JAVA = PACKAGE / "java" / "io" / "github" / "juanluci" / "native-engine"
 
 
 def once(text: str, old: str, new: str, where: str) -> str:
@@ -26,7 +26,7 @@ def patch_rust() -> None:
     """Apply the Java account and headless startup bridge to the pinned Starling sources."""
     if str(ROOT / "scripts") not in sys.path:
         sys.path.insert(0, str(ROOT / "scripts"))
-    from glyvor_starling_bridge import patch_rust as apply_patch_rust
+    from glyvor_native_engine_bridge import patch_rust as apply_patch_rust
     apply_patch_rust(SOURCE)
 
 
@@ -417,7 +417,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 public final class AmberHome {
-    private static final String PREFS = "starling_engine";
+    private static final String PREFS = "glyvor_engine";
     private static final String DATA_PATH = "instance_data_path";
     private AmberHome() {}
 
@@ -470,7 +470,7 @@ public final class AmberHome {
             }
             key = new String(encoded);
         } catch (java.security.GeneralSecurityException e) {
-            throw new IllegalStateException("Cannot identify this Starling instance", e);
+            throw new IllegalStateException("Cannot identify this native-engine instance", e);
         }
         File root = new File(context.getFilesDir(), "glyvor/starling-instances");
         File folder = new File(root, key);
@@ -539,7 +539,7 @@ public final class AmberHome {
         """        try {
             Os.setenv("RUST_MIN_STACK",
                     android.os.Process.is64Bit() ? "16777216" : "8388608", false);
-            Os.setenv("GLYVOR_STARLING_PRIVATE", AmberHome.privateDir(this).getAbsolutePath(), true);
+            Os.setenv("GLYVOR_NATIVE_ENGINE_PRIVATE", AmberHome.privateDir(this).getAbsolutePath(), true);
         } catch (ErrnoException e) {
             android.util.Log.e("starling", "Cannot set Rust instance folder", e);
         }
@@ -583,10 +583,10 @@ def copy_tree(source: Path, destination: Path) -> None:
 
 def build(profile: str, output: Path) -> None:
     if not (SOURCE / ".git").exists():
-        raise RuntimeError("Starling submodule missing; initialize submodules first")
+        raise RuntimeError("Native engine source missing; initialize submodules first")
     module_path = PACKAGE / "build_apk.py"
     if not module_path.is_file():
-        raise RuntimeError("Starling source does not match the pinned 0.9.3 layout")
+        raise RuntimeError("Native engine source layout does not match the pinned 0.9.3 layout")
 
     patch_rust()
     patch_jre_extractor()
@@ -594,7 +594,7 @@ def build(profile: str, output: Path) -> None:
 
     spec = importlib.util.spec_from_file_location("glyvor_starling_build", module_path)
     if spec is None or spec.loader is None:
-        raise RuntimeError("Cannot import Starling Android build module")
+        raise RuntimeError("Cannot import the native-engine Android build module")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 
@@ -641,7 +641,7 @@ def build(profile: str, output: Path) -> None:
     asset_work.mkdir(parents=True, exist_ok=True)
     assets = module.assets(asset_work, module.ABI)
     copy_tree(assets, output / "assets")
-    copy_file(SOURCE / "research-lock.json", output / "assets" / "starling-files-lock.json")
+    copy_file(SOURCE / "research-lock.json", output / "assets" / "native-engine-files-lock.json")
     copy_tree(PACKAGE / "java", output / "java")
 
     res = output / "res"
@@ -656,12 +656,12 @@ def build(profile: str, output: Path) -> None:
     colors = dict(re.findall(r"(\w+): 0x([0-9a-fA-F]{6})", dark))
     names = ("page", "rule", "ink", "ink_soft", "accent", "on_accent")
     if not all(name in colors for name in names):
-        raise RuntimeError("Starling theme palette has changed; resource generation stopped")
+        raise RuntimeError("Native engine theme palette has changed; resource generation stopped")
     values = "\n".join(
-        f'<color name="starling_{name}">#{colors[name]}</color>' for name in names
+        f'<color name="glyvor_engine_{name}">#{colors[name]}</color>' for name in names
     )
     (res / "values").mkdir(parents=True, exist_ok=True)
-    (res / "values" / "starling-colors.xml").write_text(
+    (res / "values" / "glyvor-engine-colors.xml").write_text(
         f"<resources>\n{values}\n</resources>\n", encoding="utf-8"
     )
 
@@ -678,7 +678,7 @@ def build(profile: str, output: Path) -> None:
 
     shutil.rmtree(native, ignore_errors=True)
     shutil.rmtree(output / "asset-work", ignore_errors=True)
-    print(f"Starling {module.VERSION_NAME} embedded engine staged at {output}", flush=True)
+    print(f"Glyvor native engine {module.VERSION_NAME} staged at {output}", flush=True)
 
 
 if __name__ == "__main__":

@@ -32,11 +32,11 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-public class MojoApplication extends Application {
-	public static final String CRASH_REPORT_TAG = "MojoCrashReport";
+public class GlyvorApplication extends Application {
+	public static final String CRASH_REPORT_TAG = "GlyvorCrashReport";
 	public static final ExecutorService sExecutorService = new ThreadPoolExecutor(4, 4, 500, TimeUnit.MILLISECONDS,  new LinkedBlockingQueue<>());
 
-	private boolean isStarlingProcess() {
+	private boolean isNativeEngineProcess() {
 		String processName = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
 				? Application.getProcessName() : null;
 		if (processName == null || processName.isEmpty()) {
@@ -49,13 +49,13 @@ public class MojoApplication extends Application {
 				return false;
 			}
 		}
-		return processName.startsWith(getPackageName() + ":starling");
+		return processName.startsWith(getPackageName() + ":glyvor_engine");
 	}
 
 	private void installFatalErrorHandler() {
 		Thread.setDefaultUncaughtExceptionHandler((thread, th) -> {
 			boolean storagePermAllowed = (Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29 ||
-					ActivityCompat.checkSelfPermission(MojoApplication.this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) && Tools.checkStorageRoot(MojoApplication.this);
+					ActivityCompat.checkSelfPermission(GlyvorApplication.this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) && Tools.checkStorageRoot(GlyvorApplication.this);
 			File crashFile = new File(storagePermAllowed ? Tools.DIR_GAME_HOME : Tools.DIR_DATA, "latestcrash.txt");
 			try {
 				// Write to file, since some devices may not able to show error
@@ -76,7 +76,7 @@ public class MojoApplication extends Application {
 				Log.e(CRASH_REPORT_TAG, " - The crash stack trace was:", th);
 			}
 
-			FatalErrorActivity.showError(MojoApplication.this, crashFile.getAbsolutePath(), storagePermAllowed, th);
+			FatalErrorActivity.showError(GlyvorApplication.this, crashFile.getAbsolutePath(), storagePermAllowed, th);
 			Tools.fullyExit();
 		});
 	}
@@ -112,7 +112,7 @@ public class MojoApplication extends Application {
 			if (!starlingProcess) {
 				AsyncAssetManager.unpackRuntime(getAssets());
 			} else {
-				Log.i("MojoApplication", "Skipping duplicate Java runtime extraction in the embedded Starling process");
+				Log.i("GlyvorApplication", "Skipping duplicate Java runtime extraction in the embedded native engine process");
 			}
 		} catch (Throwable throwable) {
 			Intent ferrorIntent = new Intent(this, FatalErrorActivity.class);

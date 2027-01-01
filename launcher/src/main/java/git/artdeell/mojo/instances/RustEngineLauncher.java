@@ -32,9 +32,9 @@ import git.artdeell.mojo.Tools;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Launches Starling's native engine inside the Glyvor application. */
+/** Launches Glyvor's native engine inside the Glyvor application. */
 public final class RustEngineLauncher {
-    private static final String PREFS = "starling_engine";
+    private static final String PREFS = "glyvor_engine";
     private static final String DATA_PATH = "instance_data_path";
     // Android encodes Vulkan as (major << 22) | (minor << 12) | patch: 0x400003 is 1.0.3.
     private static final int MIN_VULKAN_API_VERSION = 0x400003;
@@ -56,7 +56,7 @@ public final class RustEngineLauncher {
         }
 
         try {
-            File data = instance.getStarlingDirectory();
+            File data = instance.getNativeEngineDirectory();
             if (!data.isDirectory() && !data.mkdirs()) {
                 throw new java.io.IOException("Cannot create " + data.getAbsolutePath());
             }
@@ -173,8 +173,8 @@ public final class RustEngineLauncher {
     }
 
     /**
-     * The Java launcher owns the pinned Mojang download before Starling starts.
-     * Starling sees its normal files marker and proceeds directly to preparation.
+     * The Java launcher owns the pinned Mojang download before the native engine starts.
+     * the native engine sees its normal files marker and proceeds directly to preparation.
      */
     private static void startAfterJavaDownload(Activity activity) {
         if (!LAUNCHING.compareAndSet(false, true)) {
@@ -186,7 +186,7 @@ public final class RustEngineLauncher {
             try {
                 File privateDir = io.github.juanluci.starling.AmberHome.privateDir(activity);
                 File minecraftRoot = new File(privateDir, "minecraft");
-                StarlingFilesDownloader.ensure(activity, minecraftRoot,
+                NativeEngineFilesDownloader.ensure(activity, minecraftRoot,
                         (percent, completed, total, doneBytes, totalBytes) -> {
                             String message = "Glyvor Engine files: " + percent + "% (" + completed + "/" + total + ")";
                             ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, percent, message);
@@ -210,7 +210,7 @@ public final class RustEngineLauncher {
                     if (!activity.isFinishing()) Tools.showError(activity, error);
                 });
             }
-        }, "glyvor-starling-download");
+        }, "glyvor-native-engine-download");
         worker.start();
     }
 
