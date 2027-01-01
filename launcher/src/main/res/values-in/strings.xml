@@ -371,8 +371,8 @@
     <string name="quick_setting_title">Pengaturan cepat</string>
 
     <string name="create_profile_rust_engine">Mesin game native</string>
-    <string name="create_instance_rust_starling">Glyvor Engine</string>
-    <string name="create_instance_rust_starling_description">Mesin game native untuk Minecraft Java 26.3. Berjalan sebagai instance game terpisah di dalam Glyvor.</string>
+    <string name="create_instance_native_engine">Glyvor Engine</string>
+    <string name="create_instance_native_engine_description">Mesin game native untuk Minecraft Java 26.3. Berjalan sebagai instance game terpisah di dalam Glyvor.</string>
     <string name="rust_engine_unsupported_title">Mesin native tidak tersedia</string>
     <string name="rust_engine_unsupported_message">Glyvor Engine memerlukan Android 8.0 atau lebih baru, prosesor ARM 64-bit, dan dukungan Vulkan 1.0.3. Instance Java tetap tersedia.</string>
     <string name="storage_cleaner_game_running">Tutup Minecraft dan mesin game native sebelum membersihkan file cache.</string>
@@ -394,7 +394,7 @@ Licensor Line of Business: Sunrise, a Minecraft-compatible game client, server a
 
 Lisensi engine: PolyForm Shield License 1.0.0 dengan Sunrise Additional Terms 1.0.
 
-Pemberitahuan pihak ketiga dan lisensi kode impor tersedia bersama engine di assets/licenses/starling.
+Pemberitahuan pihak ketiga dan lisensi kode impor tersedia bersama engine di assets/licenses/native-engine.
 
 Kode sumber Glyvor: https://github.com/void445632/Glyvor-launcher</string>
 </resources>
