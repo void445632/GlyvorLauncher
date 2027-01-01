@@ -37,11 +37,11 @@
 ## Сборка  
 * Скомпилируйте лаунчер (все необходимые компоненты скачаются автоматически)
 ```
-./gradlew :app_mojo:assembleDebug
+./gradlew :launcher:assembleDebug
 ```
 При сборке на Windows:
 * Замените `./gradlew` на `.\gradlew.bat`
-* Убедитесь, что у вас стоит symlink `mojoexec`, `sdl`, `glfw` в `app_mojo/src/main/jni/`
+* Убедитесь, что у вас стоит symlink `native-bridge`, `sdl`, `glfw` в `launcher/src/main/jni/`
 
 ## Текущие планы
 - [x] Система инстансов на замену профилям версий
@@ -70,7 +70,8 @@
 Любые изменения в коде этого репозитория должны быть отправлены в виде pull request-а. Описание должно объяснять что делает код и предоставлять шаги для его запуска.
 
 ## Благодарности & Сторонние компоненты и их лицензии (если таковые имеются)
-- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher): исходный проект лаунчера и происхождение части исходного кода; см. лицензию LGPLv3 и уведомления об авторских правах.\n- Нативный движок: [Starling](https://github.com/starling-client/starling), основанный на [Sunrise](https://github.com/sunrise-org/sunrise). См. лицензию и уведомления движка в исходном коде.
+- История исходного кода лаунчера: [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), изначально основанный на [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). См. включённую лицензию LGPLv3 и уведомления об авторских правах.
+- Нативный движок: [Starling](https://github.com/starling-client/starling), основанный на [Sunrise](https://github.com/sunrise-org/sunrise). См. лицензию и уведомления движка в исходном коде.
 - [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
 - Android Support Libraries: [Apache License 2.0](https://android.googlesource.com/platform/prebuilts/maven_repo/android/+/master/NOTICE.txt).
 - [GL4ES](https://github.com/PojavLauncherTeam/gl4es): [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE).<br>

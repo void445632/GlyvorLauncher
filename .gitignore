@@ -1,18 +1,18 @@
 /.gradle
 /build
 /*/build
-app_mojo/src/main/assets/components/jre
-/app_mojo/src/main/assets/components/jre-new/
-/app_mojo/src/main/assets/components/jre-21/
+launcher/src/main/assets/components/jre
+/launcher/src/main/assets/components/jre-new/
+/launcher/src/main/assets/components/jre-21/
 local.properties
 .idea/
-app_mojo/.cxx/
+launcher/.cxx/
 .vs/
 /curseforge_key.txt
-/app_mojo/libs/ltw-release.aar
+/launcher/libs/ltw-release.aar
 
 # Never commit private Android signing material
-/app_mojo/debug.keystore
-/app_mojo/*.keystore
-/app_mojo/*.jks
+/launcher/debug.keystore
+/launcher/*.keystore
+/launcher/*.jks
 *.jks

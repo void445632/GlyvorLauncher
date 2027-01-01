@@ -39,11 +39,11 @@ You can get Glyvor Launcher through the following methods:
 ## Building   
 * Build the launcher (it will automatically download all required components)
 ```
-./gradlew :app_mojo:assembleDebug
+./gradlew :launcher:assembleDebug
 ```
 If you are building on Windows:
 * Replace `./gradlew` with `.\gradlew.bat`
-* Make sure `mojoexec`, `sdl`, `glfw` are symlinked into `app_mojo/src/main/jni/`
+* Make sure `native-bridge`, `sdl`, and `glfw` are symlinked into `launcher/src/main/jni/`
 
 ## Current roadmap
 - [x] Instance system in favor of profiles
@@ -72,7 +72,8 @@ Contributions are welcome, including code, documentation, issue reports, and tra
 Any code change to this repository should be submitted as a pull request. The description should explain what the code does and give steps to execute it.
 
 ## Third party components, licenses and sources (when applicable)
-- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher): upstream launcher project and source-code heritage; see its bundled LGPLv3 license and notices.\n- Native engine: [Starling](https://github.com/starling-client/starling), based on [Sunrise](https://github.com/sunrise-org/sunrise). See the bundled engine license and notices.
+- Upstream launcher heritage: [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), originally based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher). See the bundled LGPLv3 license and copyright notices.
+- Native engine: [Starling](https://github.com/starling-client/starling), based on [Sunrise](https://github.com/sunrise-org/sunrise). See the bundled engine license and notices.
 - [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
 - Android Support Libraries: [Apache License 2.0](https://android.googlesource.com/platform/prebuilts/maven_repo/android/+/master/NOTICE.txt).
 - [Holy GL4ES](https://github.com/artdeell/gl4es_extra_extra/): [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE).

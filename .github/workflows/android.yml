@@ -33,7 +33,7 @@ jobs:
           workflow: android.yml
           workflow_conclusion: success
           name: output-aar
-          path: app_mojo/libs
+          path: launcher/libs
 
       - name: Download optional Mesa backend
         uses: dawidd6/action-download-artifact@v6
@@ -45,7 +45,7 @@ jobs:
           workflow_conclusion: success
           branch: mojo/26.3
           name: mesa-aar
-          path: app_mojo/libs
+          path: launcher/libs
 
       - uses: actions/setup-python@v5
         with:
@@ -68,7 +68,7 @@ jobs:
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
       - name: Install native engine Rust toolchain
-        working-directory: starling
+        working-directory: native-engine
         run: |
           bash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android
           cargo install cargo-ndk --version 3.5.4 --locked
@@ -77,15 +77,15 @@ jobs:
         with:
           shared-key: glyvor-native-engine-arm64
           workspaces: |
-            starling -> starling/target
+            native-engine -> native-engine/target
 
       - name: Build Glyvor native engine
         env:
           CARGO_BUILD_JOBS: 2
         run: |
-          python3 scripts/build_starling_engine.py \
+          python3 scripts/build_native_engine.py \
             --profile quick \
-            --output app_mojo/build/generated/starling
+            --output launcher/build/generated/native-engine
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -102,13 +102,13 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          gradle :app_mojo:assembleFullDebug
-          cp app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk out/GlyvorLauncher-debug.apk
+          gradle :launcher:assembleFullDebug
+          cp launcher/build/outputs/apk/full/debug/launcher-full-debug.apk out/GlyvorLauncher-debug.apk
 
       - name: Build Debug APK without bundled runtime
         run: |
-          gradle :app_mojo:assembleNoruntimeDebug
-          cp app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk out/GlyvorLauncher-debug-noruntime.apk
+          gradle :launcher:assembleNoruntimeDebug
+          cp launcher/build/outputs/apk/noruntime/debug/launcher-noruntime-debug.apk out/GlyvorLauncher-debug-noruntime.apk
 
       - name: Generate checksums
         run: |

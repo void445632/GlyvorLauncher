@@ -1,8 +1,8 @@
 [submodule "glfw"]
 	path = glfw
 	url = https://github.com/MojoLauncher/glfw
-[submodule "mojoexec"]
-	path = mojoexec
+[submodule "native-bridge"]
+	path = native-bridge
 	url = https://github.com/MojoLauncher/mojoexec
 [submodule "sdl"]
 	path = sdl
@@ -11,6 +11,6 @@
 	path = NoBlocklist
 	url = https://github.com/MojoLauncher/NoBlocklist
 
-[submodule "starling"]
-	path = starling
+[submodule "native-engine"]
+	path = native-engine
 	url = https://github.com/starling-client/starling
