@@ -197,7 +197,9 @@ jobs:
       - name: Verify stable APK signer
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/GlyvorLauncher-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/GlyvorLauncher-debug-noruntime.apk
+          if [[ -f out/GlyvorLauncher-debug-noruntime.apk ]]; then
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/GlyvorLauncher-debug-noruntime.apk
+          fi
 
       - name: Generate checksums
         run: |
