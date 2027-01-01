@@ -423,6 +423,13 @@ public final class AmberHome {
 
     private static String instancePath(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!prefs.contains(DATA_PATH)) {
+            SharedPreferences legacy = context.getSharedPreferences("starling_engine", Context.MODE_PRIVATE);
+            String previous = legacy.getString(DATA_PATH, null);
+            if (previous != null && !previous.trim().isEmpty()) {
+                prefs.edit().putString(DATA_PATH, previous.trim()).apply();
+            }
+        }
         String path = prefs.getString(DATA_PATH, null);
         return path == null || path.trim().isEmpty() ? null : path.trim();
     }
@@ -436,7 +443,7 @@ public final class AmberHome {
         String path = instancePath(context);
         File folder = path == null ? privateDir(context) : new File(path);
         if (!folder.isDirectory() && !folder.mkdirs() && !folder.isDirectory()) {
-            android.util.Log.e("starling", "Cannot create instance folder: " + folder);
+            android.util.Log.e("Glyvor Engine", "Cannot create instance folder: " + folder);
         }
         return folder;
     }
@@ -473,6 +480,10 @@ public final class AmberHome {
             throw new IllegalStateException("Cannot identify this native-engine instance", e);
         }
         File root = new File(context.getFilesDir(), "glyvor/native-engine-instances");
+        File legacyRoot = new File(context.getFilesDir(), "glyvor/starling-instances");
+        if (!root.isDirectory() && legacyRoot.isDirectory() && !legacyRoot.renameTo(root)) {
+            root = legacyRoot;
+        }
         File folder = new File(root, key);
         if (!folder.isDirectory() && !folder.mkdirs() && !folder.isDirectory()) {
             throw new IllegalStateException("Cannot create app-private native-engine folder: " + folder);
