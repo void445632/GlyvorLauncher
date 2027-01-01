@@ -397,4 +397,29 @@ Lisensi engine: PolyForm Shield License 1.0.0 dengan Sunrise Additional Terms 1.
 Pemberitahuan pihak ketiga dan lisensi kode impor tersedia bersama engine di assets/licenses/native-engine.
 
 Kode sumber Glyvor: https://github.com/void445632/Glyvor-launcher</string>
+
+    <!-- Pusat akun -->
+    <string name="account_manager_open">Buka pusat akun</string>
+    <string name="account_manager_avatar_description">Avatar akun</string>
+    <string name="account_manager_title">Pusat Akun</string>
+    <string name="account_manager_subtitle">Kelola profil yang tersimpan di perangkat ini.</string>
+    <plurals name="account_manager_saved_count">
+        <item quantity="one">%1$d akun tersimpan</item>
+        <item quantity="other">%1$d akun tersimpan</item>
+    </plurals>
+    <string name="account_manager_add">Tambah akun</string>
+    <string name="account_manager_use">Pakai</string>
+    <string name="account_manager_active">AKTIF</string>
+    <string name="account_manager_empty_title">Belum ada akun</string>
+    <string name="account_manager_empty_body">Tambahkan profil Microsoft, Ely.by, atau offline untuk memulai.</string>
+    <string name="account_manager_type_microsoft">Akun Microsoft</string>
+    <string name="account_manager_type_elyby">Akun Ely.by</string>
+    <string name="account_manager_type_local">Akun offline</string>
+    <string name="account_manager_delete">Hapus</string>
+    <string name="account_manager_delete_title">Hapus akun ini?</string>
+    <string name="account_manager_delete_message">Hapus %1$s dari launcher ini? Sesi tersimpannya akan dihapus dari perangkat ini.</string>
+    <string name="account_manager_deleted">Akun dihapus</string>
+    <string name="account_manager_switched">Akun aktif diganti ke %1$s</string>
+    <string name="account_manager_security_note">Sesi akun tetap tersimpan di penyimpanan akun lokal Glyvor. Jangan bagikan file akun atau token Anda.</string>
+
 </resources>
