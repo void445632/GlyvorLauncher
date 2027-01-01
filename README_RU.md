@@ -70,7 +70,7 @@
 Любые изменения в коде этого репозитория должны быть отправлены в виде pull request-а. Описание должно объяснять что делает код и предоставлять шаги для его запуска.
 
 ## Благодарности & Сторонние компоненты и их лицензии (если таковые имеются)
-- Нативный движок: [Starling](https://github.com/starling-client/starling), основанный на [Sunrise](https://github.com/sunrise-org/sunrise). См. лицензию и уведомления движка в исходном коде.
+- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher): исходный проект лаунчера и происхождение части исходного кода; см. лицензию LGPLv3 и уведомления об авторских правах.\n- Нативный движок: [Starling](https://github.com/starling-client/starling), основанный на [Sunrise](https://github.com/sunrise-org/sunrise). См. лицензию и уведомления движка в исходном коде.
 - [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
 - Android Support Libraries: [Apache License 2.0](https://android.googlesource.com/platform/prebuilts/maven_repo/android/+/master/NOTICE.txt).
 - [GL4ES](https://github.com/PojavLauncherTeam/gl4es): [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE).<br>

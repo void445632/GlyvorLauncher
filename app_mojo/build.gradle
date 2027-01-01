@@ -127,6 +127,8 @@ android {
             resValue 'string', 'storageProviderAuthorities', 'git.artdeell.mjlaunch.scoped.gamefolder'
             resValue 'string', 'application_package', 'git.artdeell.mjlaunch'
         }
+    }
+
     ndkVersion "29.0.14206865"
 
     externalNativeBuild {
