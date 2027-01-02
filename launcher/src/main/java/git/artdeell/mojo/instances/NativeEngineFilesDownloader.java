@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class NativeEngineFilesDownloader {
     private static final String LOCK_ASSET = "native-engine-files-lock.json";
-    private static final String MARKER = "native-engine-files.json";
+    private static final String MARKER = "starling-files.json"; // must match FILES_DONE in native engine
     private static final String META_BASE = "https://piston-meta.mojang.com";
     private static final String ASSET_BASE = "https://resources.download.minecraft.net";
     private static final int WORKERS = 8;
