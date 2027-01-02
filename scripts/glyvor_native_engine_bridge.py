@@ -73,6 +73,23 @@ def patch_android_logcat_branding(android: str) -> str:
     return android
 
 
+def patch_android_first_frame(android: str) -> str:
+    return replace_once_or_already(
+        android,
+        """        let private = APP
+            .get()
+            .and_then(AndroidApp::internal_data_path)
+            .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));
+        crate::ha_launcher::acknowledge_play(&private);""",
+        """        let private = std::env::var_os("GLYVOR_NATIVE_ENGINE_PRIVATE")
+            .map(PathBuf::from)
+            .or_else(|| APP.get().and_then(AndroidApp::internal_data_path))
+            .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));
+        crate::ha_launcher::acknowledge_play(&private);""",
+        "Acknowledge Play in the instance's private directory",
+    )
+
+
 def patch_android_lib_log_messages(lib: str) -> str:
     return replace_once_or_already(
         lib,
@@ -91,6 +108,7 @@ def patch_rust(source: Path) -> None:
     if "pub fn queue_external_account(" in accounts:
         android_path = source / "crates/sunrise-client/src/android.rs"
         android = patch_android_logcat_branding(android_path.read_text(encoding="utf-8"))
+        android = patch_android_first_frame(android)
         android_path.write_text(android, encoding="utf-8")
         lib_path = source / "crates/sunrise-client/src/android_lib.rs"
         lib = patch_android_lib_log_messages(lib_path.read_text(encoding="utf-8"))
@@ -212,6 +230,7 @@ pub fn apply_external_account() -> Result<bool, String> {
     android_path = source / "crates/sunrise-client/src/android.rs"
     android = android_path.read_text(encoding="utf-8")
     android = patch_android_logcat_branding(android)
+    android = patch_android_first_frame(android)
     android = once(
         android,
         """    let private: PathBuf = app
@@ -225,105 +244,16 @@ pub fn apply_external_account() -> Result<bool, String> {
     )
     marker = "pub fn apply_display_settings(settings: &sunrise_client::settings::Settings) {"
     helpers = r'''
-static STARTUP_DECISION: std::sync::atomic::AtomicU8 =
-    std::sync::atomic::AtomicU8::new(0);
-pub fn retry_startup() {
-    STARTUP_DECISION.store(1, std::sync::atomic::Ordering::Release);
-}
-pub fn exit_startup() {
-    STARTUP_DECISION.store(2, std::sync::atomic::Ordering::Release);
-}
-fn startup_status(message: &str, percent: i32) {
+/// Tell the player why the launcher's account was not used. Never waits: this thread has not
+/// started the event loop yet, and the Java UI thread may be waiting for it.
+fn report_account_error(error: &str) {
+    warn(&format!("Glyvor account hand-off failed: {error}"));
     let _ = with_activity(|env, activity| {
-        let message = env.new_string(message)?;
-        env.call_method(activity, "startupStatus", "(Ljava/lang/String;I)V", &[
+        let message = env.new_string(error)?;
+        env.call_method(activity, "accountError", "(Ljava/lang/String;)V", &[
             jni::objects::JValue::Object(&message),
-            jni::objects::JValue::Int(percent),
         ]).map(drop)
     });
-}
-fn ask_startup_retry(error: &str) -> bool {
-    STARTUP_DECISION.store(0, std::sync::atomic::Ordering::Release);
-    let shown = with_activity(|env, activity| {
-        let message = env.new_string(error)?;
-        env.call_method(activity, "startupError", "(Ljava/lang/String;)V", &[
-            jni::objects::JValue::Object(&message),
-        ]).map(drop).map(|_| true)
-    }).unwrap_or(false);
-    if !shown { return false; }
-    loop {
-        match STARTUP_DECISION.load(std::sync::atomic::Ordering::Acquire) {
-            1 => return true,
-            2 => return false,
-            _ => std::thread::sleep(std::time::Duration::from_millis(150)),
-        }
-    }
-}
-
-/// Use the native engine's hash-verifying downloader and resource preparer without its launcher UI.
-fn prepare_external_game(private: &Path) -> Result<(), String> {
-    let resources = private.join("resources");
-    let _ = crate::preparer::set_aside_stale(&resources);
-    if !matches!(crate::accounts::files(), crate::accounts::Files::Ready) {
-        startup_status("Checking and downloading Minecraft files", -1);
-        crate::accounts::download_files();
-        loop {
-            match crate::accounts::files() {
-                crate::accounts::Files::Ready => break,
-                crate::accounts::Files::Failed(error) => return Err(error),
-                crate::accounts::Files::Checking => {
-                    startup_status("Checking existing game files", -1);
-                }
-                crate::accounts::Files::Downloading(progress) => {
-                    let percent = if progress.bytes_total == 0 { 0 } else {
-                        (progress.bytes.saturating_mul(100) / progress.bytes_total).min(100) as i32
-                    };
-                    startup_status(&format!("Downloading and verifying files ({}/{})",
-                        progress.files, progress.files_total), percent);
-                }
-                crate::accounts::Files::Missing => {
-                    return Err("The Minecraft download did not start. Please retry.".into());
-                }
-            }
-            std::thread::sleep(std::time::Duration::from_millis(250));
-        }
-    }
-    let manifest = resources.join("sunrise-resources.json");
-    let sounds = resources.join("assets/minecraft/sounds.json");
-    if !(manifest.is_file() && sounds.is_file()) {
-        startup_status("Preparing Java runtime and Minecraft resources", -1);
-        crate::preparer::start(resources.clone());
-        loop {
-            match crate::preparer::stage() {
-                crate::preparer::Stage::Java(done, total, _) => {
-                    let percent = if total == 0 { 0 } else {
-                        (done.saturating_mul(100) / total).min(100) as i32
-                    };
-                    startup_status("Installing Java runtime", percent);
-                }
-                crate::preparer::Stage::Unpacking => {
-                    startup_status("Unpacking Java runtime", -1);
-                }
-                crate::preparer::Stage::Preparing(line) => {
-                    startup_status(&format!("Preparing resources: {line}"), -1);
-                }
-                crate::preparer::Stage::Done => {
-                    crate::preparer::clear();
-                    break;
-                }
-                crate::preparer::Stage::Failed(error) => return Err(error),
-                crate::preparer::Stage::Idle => {
-                    return Err("Game preparation stopped before it completed.".into());
-                }
-            }
-            std::thread::sleep(std::time::Duration::from_millis(250));
-        }
-    }
-    crate::preparer::complete_sounds(&resources);
-    if !manifest.is_file() || !sounds.is_file() {
-        return Err("Game resources are incomplete after preparation.".into());
-    }
-    Ok(())
 }
 
 '''
@@ -336,16 +266,10 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
     unsafe {
         std::env::set_var("SUNRISE_PRIVATE", &private);
     }
-    let external_account = loop {
-        match crate::accounts::apply_external_account() {
-            Ok(active) => break active,
-            Err(error) => {
-                if !ask_startup_retry(&error) {
-                    finish_and_exit();
-                }
-            }
-        }
-    };
+    // On failure the engine continues to its own account screen.
+    if let Err(error) = crate::accounts::apply_external_account() {
+        report_account_error(&error);
+    }
     let mut notes = Vec::new();
     let folder = game_folder(&private, &mut notes);""",
         "Import Java account before native-engine owner gate",
@@ -355,42 +279,6 @@ fn prepare_external_game(private: &Path) -> Result<(), String> {
         "    let _ = APP.set(app);\n    // Starling: before the settings or the launcher read their start markers.",
         "    // APP is registered before importing the Java account.\n    // Native engine startup: complete account hand-off before reading start markers.",
         "Register Android activity before setup",
-    )
-    android = once(
-        android,
-        """    if let Err(error) = (hooks.platform)() {
-        panic!("Sunrise: {error}");
-    }
-    crate::preparer::remove_wasm_std();""",
-        """    if let Err(error) = (hooks.platform)() {
-        panic!("Sunrise: {error}");
-    }
-    if in_game && external_account {
-        loop {
-            match prepare_external_game(&private) {
-                Ok(()) => break,
-                Err(error) => {
-                    if !ask_startup_retry(&error) {
-                        finish_and_exit();
-                    }
-                }
-            }
-        }
-    }
-    crate::preparer::remove_wasm_std();""",
-        "Prepare files before Java-selected game starts",
-    )
-    android = once(
-        android,
-        "    (hooks.set_after_log)(Box::new(move || {",
-        "    let private_for_log = private.clone();\n    (hooks.set_after_log)(Box::new(move || {",
-        "Keep private path available for startup preparation",
-    )
-    android = once(
-        android,
-        '            home.display(),\n            private.display()\n',
-        '            home.display(),\n            private_for_log.display()\n',
-        "Avoid moving private path into the log closure",
     )
     android_path.write_text(android, encoding="utf-8")
 
@@ -456,19 +344,6 @@ extern "system" fn Java_io_github_juanluci_starling_StarlingActivity_onAccount(
         sunrise_client::android::warn(&format!("Glyvor account hand-off was rejected: {error}"));
     }
 }
-#[unsafe(no_mangle)]
-extern "system" fn Java_io_github_juanluci_starling_StarlingActivity_retryStartup(
-    _env: jni::JNIEnv, _class: jni::objects::JClass,
-) {
-    sunrise_client::android::retry_startup();
-}
-#[unsafe(no_mangle)]
-extern "system" fn Java_io_github_juanluci_starling_StarlingActivity_exitStartup(
-    _env: jni::JNIEnv, _class: jni::objects::JClass,
-) {
-    sunrise_client::android::exit_startup();
-}
-
 '''
     lib = lib[:index] + jni_bridge + lib[index:]
     lib_path.write_text(lib, encoding="utf-8")
@@ -491,12 +366,7 @@ import git.artdeell.mojo.authenticator.accounts.Accounts;
         "    private static native void onStorage(String folder);",
         """    private static native void onStorage(String folder);
     private static native void onAccount(String provider, String name, String uuid,
-            String accessToken, String xuid);
-    private static native void retryStartup();
-    private static native void exitStartup();
-    private View glyvorStartupOverlay;
-    private android.widget.TextView glyvorStartupMessage;
-    private android.widget.ProgressBar glyvorStartupProgress;""",
+            String accessToken, String xuid);""",
         "Java JNI declarations")
     text = once(text,
         "        onStorage(sharedFolder(this));\n        super.onCreate(savedInstanceState);",
@@ -520,79 +390,17 @@ import git.artdeell.mojo.authenticator.accounts.Accounts;
         StartupRecovery.shown(this);
         showFirstFrame();
     }""",
-        """    public void firstFrame() {
+        """    public void accountError(String message) {
+        runOnUiThread(() -> new AlertDialog.Builder(this)
+                .setTitle("Account not loaded")
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, null)
+                .show());
+    }
+
+    public void firstFrame() {
         StartupRecovery.shown(this);
-        runOnUiThread(() -> {
-            if (glyvorStartupOverlay != null) glyvorStartupOverlay.setVisibility(View.GONE);
-        });
         showFirstFrame();
-    }
-
-    public void startupStatus(String message, int percent) {
-        runOnUiThread(() -> {
-            FrameLayout root = (FrameLayout) findViewById(android.R.id.content);
-            if (root == null) return;
-            if (glyvorStartupOverlay == null) {
-                FrameLayout overlay = new FrameLayout(this);
-                overlay.setBackgroundColor(android.graphics.Color.rgb(12, 14, 19));
-                android.widget.LinearLayout panel = new android.widget.LinearLayout(this);
-                panel.setOrientation(android.widget.LinearLayout.VERTICAL);
-                int pad = (int) (24 * getResources().getDisplayMetrics().density + 0.5f);
-                panel.setPadding(pad, pad, pad, pad);
-                android.widget.TextView heading = new android.widget.TextView(this);
-                heading.setText("Glyvor");
-                heading.setTextColor(android.graphics.Color.WHITE);
-                heading.setTextSize(22);
-                heading.setTypeface(null, android.graphics.Typeface.BOLD);
-                panel.addView(heading);
-                glyvorStartupMessage = new android.widget.TextView(this);
-                glyvorStartupMessage.setTextColor(android.graphics.Color.rgb(220, 224, 232));
-                glyvorStartupMessage.setTextSize(14);
-                android.widget.LinearLayout.LayoutParams mp = new android.widget.LinearLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-                mp.topMargin = pad / 2;
-                panel.addView(glyvorStartupMessage, mp);
-                glyvorStartupProgress = new android.widget.ProgressBar(
-                        this, null, android.R.attr.progressBarStyleHorizontal);
-                glyvorStartupProgress.setMax(100);
-                android.widget.LinearLayout.LayoutParams pp = new android.widget.LinearLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-                pp.topMargin = pad;
-                panel.addView(glyvorStartupProgress, pp);
-                FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                        android.view.Gravity.CENTER);
-                cp.setMargins(pad, pad, pad, pad);
-                overlay.addView(panel, cp);
-                root.addView(overlay, new FrameLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-                glyvorStartupOverlay = overlay;
-            }
-            glyvorStartupMessage.setText(message);
-            glyvorStartupProgress.setIndeterminate(percent < 0);
-            if (percent >= 0) glyvorStartupProgress.setProgress(Math.max(0, Math.min(100, percent)));
-            glyvorStartupOverlay.setVisibility(View.VISIBLE);
-            drawn = true;
-            root.invalidate();
-        });
-    }
-
-    public void startupError(String message) {
-        runOnUiThread(() -> {
-            drawn = true;
-            if (glyvorStartupOverlay != null) glyvorStartupOverlay.setVisibility(View.VISIBLE);
-            new AlertDialog.Builder(this)
-                    .setTitle("Game preparation failed")
-                    .setMessage(message)
-                    .setCancelable(false)
-                    .setNegativeButton("Exit", (dialog, which) -> exitStartup())
-                    .setPositiveButton("Retry", (dialog, which) -> retryStartup())
-                    .show();
-        });
     }""",
         "Java progress and retry UI")
     path.write_text(text, encoding="utf-8")
