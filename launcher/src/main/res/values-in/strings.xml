@@ -446,6 +446,6 @@ Kode sumber Glyvor: https://github.com/void445632/Glyvor-launcher</string>
     <string name="account_manager_uuid_copy">Salin UUID</string>
     <string name="account_manager_uuid_copied">UUID disalin</string>
     <string name="account_manager_refreshed">Sesi akun diperbarui</string>
-    <string name="account_manager_wardrobe">Skin & cape</string>
+    <string name="account_manager_wardrobe">Skin &amp; cape</string>
     <string name="account_manager_drag_hint">Tekan dan geser untuk mengurutkan akun.</string>
 </resources>
