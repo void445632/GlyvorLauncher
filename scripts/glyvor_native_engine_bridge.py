@@ -73,6 +73,23 @@ def patch_android_logcat_branding(android: str) -> str:
     return android
 
 
+def patch_android_first_frame(android: str) -> str:
+    return replace_once_or_already(
+        android,
+        """        let private = APP
+            .get()
+            .and_then(AndroidApp::internal_data_path)
+            .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));
+        crate::ha_launcher::acknowledge_play(&private);""",
+        """        let private = std::env::var_os("GLYVOR_NATIVE_ENGINE_PRIVATE")
+            .map(PathBuf::from)
+            .or_else(|| APP.get().and_then(AndroidApp::internal_data_path))
+            .unwrap_or_else(|| PathBuf::from("/data/local/tmp/sunrise"));
+        crate::ha_launcher::acknowledge_play(&private);""",
+        "Acknowledge Play in the instance's private directory",
+    )
+
+
 def patch_android_lib_log_messages(lib: str) -> str:
     return replace_once_or_already(
         lib,
@@ -91,6 +108,7 @@ def patch_rust(source: Path) -> None:
     if "pub fn queue_external_account(" in accounts:
         android_path = source / "crates/sunrise-client/src/android.rs"
         android = patch_android_logcat_branding(android_path.read_text(encoding="utf-8"))
+        android = patch_android_first_frame(android)
         android_path.write_text(android, encoding="utf-8")
         lib_path = source / "crates/sunrise-client/src/android_lib.rs"
         lib = patch_android_lib_log_messages(lib_path.read_text(encoding="utf-8"))
@@ -212,6 +230,7 @@ pub fn apply_external_account() -> Result<bool, String> {
     android_path = source / "crates/sunrise-client/src/android.rs"
     android = android_path.read_text(encoding="utf-8")
     android = patch_android_logcat_branding(android)
+    android = patch_android_first_frame(android)
     android = once(
         android,
         """    let private: PathBuf = app
