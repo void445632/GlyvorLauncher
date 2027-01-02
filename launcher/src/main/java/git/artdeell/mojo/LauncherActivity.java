@@ -200,6 +200,9 @@ public class LauncherActivity extends BaseActivity {
             if (manager.isStateSaved()) return;
             Tools.swapFragment(this, AccountManagerFragment.class, AccountManagerFragment.TAG, null);
         });
+        ImageButton wardrobeButton = findViewById(R.id.account_wardrobe_button);
+        wardrobeButton.setOnClickListener(v ->
+                startActivity(new Intent(this, AccountWardrobeActivity.class)));
         ProgressKeeper.addTaskCountListener(mProgressLayout);
         ExtraCore.addExtraListener(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.addExtraListener(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
