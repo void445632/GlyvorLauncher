@@ -99,6 +99,23 @@ def patch_android_lib_log_messages(lib: str) -> str:
     )
 
 
+
+def patch_preparer_download_retention(source: Path) -> None:
+    """Keep fetched Minecraft files until both prepared-resource outputs are committed."""
+    path = source / "crates/sunrise-client/src/preparer.rs"
+    text = path.read_text(encoding="utf-8")
+    old = """    if !crate::platform::registered()
+        || !resources.join("assets/minecraft/sounds.json").is_file()
+        || !(root.exists() || root.with_file_name("minecraft.dropped").exists())"""
+    new = """    if !crate::platform::registered()
+        || !resources.join("sunrise-resources.json").is_file()
+        || !resources.join("assets/minecraft/sounds.json").is_file()
+        || !(root.exists() || root.with_file_name("minecraft.dropped").exists())"""
+    text = replace_once_or_already(
+        text, old, new, "Retain source game files until preparation manifest and sounds are ready"
+    )
+    path.write_text(text, encoding="utf-8")
+
 def patch_rust(source: Path) -> None:
     accounts_path = source / "crates/sunrise-client/src/accounts.rs"
     accounts = accounts_path.read_text(encoding="utf-8")
@@ -113,6 +130,7 @@ def patch_rust(source: Path) -> None:
         lib_path = source / "crates/sunrise-client/src/android_lib.rs"
         lib = patch_android_lib_log_messages(lib_path.read_text(encoding="utf-8"))
         lib_path.write_text(lib, encoding="utf-8")
+        patch_preparer_download_retention(source)
         return
     marker = "/// Where the game's account is: what the account screen shows."
     bridge = r'''
@@ -347,6 +365,7 @@ extern "system" fn Java_io_github_juanluci_starling_StarlingActivity_onAccount(
 '''
     lib = lib[:index] + jni_bridge + lib[index:]
     lib_path.write_text(lib, encoding="utf-8")
+    patch_preparer_download_retention(source)
 
 
 def patch_activity(java: Path) -> None:
