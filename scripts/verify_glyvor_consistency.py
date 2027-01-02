@@ -129,6 +129,11 @@ def main() -> int:
             "Pinned upstream JNI hook marker changed; native patch may no longer apply",
         )
         require(
+            "public void accountError(String message)" in bridge_text
+            and "public void firstFrame() {\\n        StartupRecovery.shown(this);\\n        showFirstFrame();\\n    }" in bridge_text,
+            "Generated StarlingActivity account-error patch must preserve the complete first-frame callback",
+        )
+        require(
             "def patch_android_logcat_branding(" in bridge_text
             and "def patch_android_lib_log_messages(" in bridge_text
             and 'let tag = c"starling";' in bridge_text
