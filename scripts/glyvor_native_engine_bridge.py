@@ -398,6 +398,9 @@ import git.artdeell.mojo.authenticator.accounts.Accounts;
                 .show());
     }
 
-    public void firstFrame() {""",
+    public void firstFrame() {
+        StartupRecovery.shown(this);
+        showFirstFrame();
+    }""",
         "Java progress and retry UI")
     path.write_text(text, encoding="utf-8")
