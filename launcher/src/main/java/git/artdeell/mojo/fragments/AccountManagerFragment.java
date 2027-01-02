@@ -138,6 +138,9 @@ public class AccountManagerFragment extends Fragment {
         if (authType == AuthType.ELY_BY) {
             return getString(R.string.account_manager_type_elyby);
         }
+        if (authType != null && "AUTH_SERVER".equals(authType.name())) {
+            return getString(R.string.account_manager_type_auth_server);
+        }
         if (authType == AuthType.LOCAL) {
             return getString(R.string.account_manager_type_local);
         }
