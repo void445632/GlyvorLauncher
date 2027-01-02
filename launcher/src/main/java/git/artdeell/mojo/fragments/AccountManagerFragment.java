@@ -227,9 +227,9 @@ public class AccountManagerFragment extends Fragment {
             Activity activity = getActivity();
             if (activity == null || face == null || face.isRecycled()) return;
             activity.runOnUiThread(() -> {
-                if (!isAdded() || !face.isRecycled()
+                if (isAdded() && face != null && !face.isRecycled()
                         && storageKey != null && storageKey.equals(target.getTag())) {
-                    if (!face.isRecycled()) target.setImageBitmap(face);
+                    target.setImageBitmap(face);
                 }
             });
         });
