@@ -177,6 +177,20 @@ jobs:
             cp launcher/build/outputs/apk/noruntime/debug/launcher-noruntime-debug.apk out/GlyvorLauncher-debug-noruntime.apk
           fi
 
+      - name: Verify APK signature schemes
+        shell: bash
+        run: |
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          for apk in out/GlyvorLauncher-debug.apk out/GlyvorLauncher-debug-noruntime.apk; do
+            [[ -f "$apk" ]] || continue
+            report="$(mktemp)"
+            "$APKSIGNER" verify --verbose --print-certs "$apk" | tee "$report"
+            grep -Fq "Verified using v1 scheme (JAR signing): true" "$report"
+            grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" "$report"
+            grep -Fq "Verified using v3 scheme (APK Signature Scheme v3): true" "$report"
+            rm -f "$report"
+          done
+
       - name: Generate checksums
         run: |
           md5sum out/GlyvorLauncher-debug.apk > out/GlyvorLauncher-debug.md5
