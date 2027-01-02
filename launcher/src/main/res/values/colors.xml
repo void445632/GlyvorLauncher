@@ -14,6 +14,9 @@
     <color name="background_app">#FFFFFF</color>
     <color name="settings_icon_tint">#D50308</color>
     <color name="settings_row_divider">#E9E3E3</color>
+    <color name="settings_card_border">#EAD5D7</color>
+    <color name="settings_card_ripple">#22D50308</color>
+    <color name="settings_overview_border">#E4BFC3</color>
     <color name="divider">@color/background_overlay</color>
     <color name="background_overlay">#F8F2F2</color>
     <color name="background_status_bar">#FFFFFF</color>
