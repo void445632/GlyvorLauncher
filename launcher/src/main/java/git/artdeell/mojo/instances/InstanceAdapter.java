@@ -95,19 +95,26 @@ public class InstanceAdapter extends BaseAdapter {
             extendedTextView.setText(versionName);
         else extendedTextView.setText(String.format("%s - %s", profileName, versionName));
 
-        // Set selected background if needed
-        if(idx == mSelectionIndex && displaySelection) {
-            extendedTextView.setBackgroundColor(ResourcesCompat.getColor(v.getResources(), R.color.glyvor_red_soft, v.getContext().getTheme()));
-        }else {
-            extendedTextView.setBackgroundColor(ResourcesCompat.getColor(v.getResources(), R.color.background_bottom_bar, v.getContext().getTheme()));
+        // Only dropdown rows paint their own background. The collapsed spinner
+        // stays transparent so the shared footer surface and its outline remain visible.
+        if (displaySelection && idx == mSelectionIndex) {
+            extendedTextView.setBackgroundColor(ResourcesCompat.getColor(
+                    v.getResources(), R.color.glyvor_red_soft, v.getContext().getTheme()));
+        } else if (displaySelection) {
+            extendedTextView.setBackgroundColor(ResourcesCompat.getColor(
+                    v.getResources(), R.color.background_bottom_bar, v.getContext().getTheme()));
+        } else {
+            extendedTextView.setBackgroundColor(Color.TRANSPARENT);
         }
     }
 
-    public void setViewExtra(View v, InstanceAdapterExtra extra) {
+    public void setViewExtra(View v, InstanceAdapterExtra extra, boolean displaySelection) {
         ExtendedTextView extendedTextView = (ExtendedTextView) v;
         extendedTextView.setCompoundDrawablesRelative(extra.icon, null, extendedTextView.getCompoundsDrawables()[2], null);
         extendedTextView.setText(extra.name);
-        extendedTextView.setBackgroundColor(ResourcesCompat.getColor(v.getResources(), R.color.background_bottom_bar, v.getContext().getTheme()));
+        extendedTextView.setBackgroundColor(displaySelection
+                ? ResourcesCompat.getColor(v.getResources(), R.color.background_bottom_bar, v.getContext().getTheme())
+                : Color.TRANSPARENT);
     }
 
     public void setView(View v, int index, boolean displaySelection) {
@@ -115,7 +122,7 @@ public class InstanceAdapter extends BaseAdapter {
         if(object instanceof DisplayInstance) {
             setViewInstance(v, (DisplayInstance) object, index, displaySelection);
         }else if(object instanceof InstanceAdapterExtra) {
-            setViewExtra(v, (InstanceAdapterExtra) object);
+            setViewExtra(v, (InstanceAdapterExtra) object, displaySelection);
         }
     }
 
