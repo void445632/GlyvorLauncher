@@ -99,6 +99,14 @@ public final class RustEngineLauncher {
                             Toast.LENGTH_LONG).show();
                     return;
                 }
+                // The engine only knows Microsoft and Ely.by sessions. A custom server's
+                // token would be handed over as a Microsoft one and sent to the wrong service.
+                if (account.authType == AuthType.AUTH_SERVER) {
+                    Toast.makeText(activity,
+                            "Akun server autentikasi kustom belum didukung engine Rust.",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
                 if (account.accessToken == null || account.accessToken.isEmpty()
                         || account.expiresAt <= System.currentTimeMillis() + 30_000L) {
                     boolean canRefreshAuthServer = account.authType == AuthType.AUTH_SERVER

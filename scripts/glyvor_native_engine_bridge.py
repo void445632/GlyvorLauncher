@@ -225,7 +225,6 @@ pub fn apply_external_account() -> Result<bool, String> {
         "pub fn resume() {\n    if EXTERNAL_ACTIVE.load(Ordering::Acquire) {\n        return;\n    }\n    if profiles().player().is_none() {",
         "Java account renewal guard",
     )
-    accounts_path.write_text(accounts, encoding="utf-8")
 
     android_path = source / "crates/sunrise-client/src/android.rs"
     android = android_path.read_text(encoding="utf-8")
@@ -347,6 +346,8 @@ extern "system" fn Java_io_github_juanluci_starling_StarlingActivity_onAccount(
 '''
     lib = lib[:index] + jni_bridge + lib[index:]
     lib_path.write_text(lib, encoding="utf-8")
+    # Written last: its presence tells a rerun that every Rust patch was applied.
+    accounts_path.write_text(accounts, encoding="utf-8")
 
 
 def patch_activity(java: Path) -> None:

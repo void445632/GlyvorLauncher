@@ -8,14 +8,39 @@
 
     <com.kdt.mcgui.AccountSpinner
         android:id="@+id/account_spinner"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="@dimen/_42sdp"
 
-        android:dropDownWidth="wrap_content"
+        android:dropDownWidth="@dimen/_250sdp"
         android:dropDownVerticalOffset="@dimen/_42sdp"
 
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"/>
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/account_manager_button"/>
+
+    <ImageButton
+        android:id="@+id/account_manager_button"
+        android:layout_width="@dimen/_52sdp"
+        android:layout_height="@dimen/_42sdp"
+        android:background="?attr/selectableItemBackground"
+        android:contentDescription="@string/account_manager_open"
+        android:src="@drawable/ic_account_manager"
+        android:scaleType="fitCenter"
+        android:padding="@dimen/_8sdp"
+        app:layout_constraintEnd_toStartOf="@+id/account_wardrobe_button"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageButton
+        android:id="@+id/account_wardrobe_button"
+        android:layout_width="@dimen/_52sdp"
+        android:layout_height="@dimen/_42sdp"
+        android:background="?attr/selectableItemBackground"
+        android:contentDescription="Account wardrobe"
+        android:src="@drawable/ic_px_image"
+        android:scaleType="fitCenter"
+        android:padding="@dimen/_8sdp"
+        app:layout_constraintEnd_toStartOf="@+id/setting_button"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <ImageButton
         android:id="@+id/setting_button"
