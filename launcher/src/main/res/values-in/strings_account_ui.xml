@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_ui_title">Akun</string>
+    <string name="account_ui_customize">Kustomisasi</string>
+    <string name="account_ui_add">Tambah</string>
+    <string name="account_ui_empty">Belum ada akun</string>
+    <string name="account_ui_wardrobe">Skin dan cape</string>
+    <string name="account_ui_copy">Salin UUID</string>
+    <string name="account_ui_refresh">Perbarui login</string>
+    <string name="account_ui_up">Naikkan</string>
+    <string name="account_ui_down">Turunkan</string>
+    <string name="account_ui_accent">Warna aksen</string>
+    <string name="account_ui_corner">Sudut kartu</string>
+    <string name="account_ui_grid">Tampilan grid</string>
+    <string name="account_ui_chroma">Nama chroma</string>
+    <string name="account_ui_background">Pilih latar</string>
+    <string name="account_ui_background_remove">Hapus latar</string>
+    <string name="account_ui_reset">Atur ulang</string>
+</resources>
