@@ -667,4 +667,12 @@ Glyvor source: https://github.com/void445632/Glyvor-launcher</string>
     <string name="local_login_uuid_hint">Leave empty to generate an offline UUID</string>
     <string name="local_login_bad_uuid_title">Invalid UUID</string>
     <string name="local_login_bad_uuid_text">Enter a 32-digit UUID (with or without hyphens), or leave it empty.</string>
+    <!-- Account manager controls -->
+    <string name="account_manager_refresh">Refresh</string>
+    <string name="account_manager_uuid">UUID</string>
+    <string name="account_manager_uuid_copy">Copy UUID</string>
+    <string name="account_manager_uuid_copied">UUID copied</string>
+    <string name="account_manager_refreshed">Account session refreshed</string>
+    <string name="account_manager_wardrobe">Skin & cape</string>
+    <string name="account_manager_drag_hint">Hold and drag to reorder accounts.</string>
 </resources>
