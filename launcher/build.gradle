@@ -6,14 +6,36 @@ plugins {
 
 import de.undercouch.gradle.tasks.download.Download
 
+import java.util.Base64
+
+// Keep the debug signing identity stable across builds and repository migrations.
+// This is the legacy development keystore used by the previous Glyvor repository.
+def stableDebugKeystore = file("debug.keystore")
+if (!stableDebugKeystore.exists()) {
+    File encodedKeystore = file("debug.keystore.base64")
+    if (!encodedKeystore.isFile()) {
+        throw new GradleException("Missing stable debug keystore: ${encodedKeystore}")
+    }
+    String encoded = encodedKeystore.getText("UTF-8").replaceAll("\\s+", "")
+    stableDebugKeystore.bytes = Base64.getDecoder().decode(encoded)
+}
+
 static def getDate() { return new Date().format('yyyyMMdd') }
 
 static def getDateSeconds() {
-    if (System.getenv("GITHUB_ACTIONS") == "true") {
-        return Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER"))
-    } else {
-        return 172005
+    // Use a UTC-based monotonic value shared by local and CI builds. This avoids
+    // versionCode rollback when the project moves between GitHub repositories
+    // whose GITHUB_RUN_NUMBER counters start over.
+    def nowUtc = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
+    long daysSinceEpoch = java.time.temporal.ChronoUnit.DAYS.between(
+        java.time.LocalDate.of(2020, 1, 1),
+        nowUtc.toLocalDate()
+    )
+    long versionCode = daysSinceEpoch * 100_000L + nowUtc.toLocalTime().toSecondOfDay()
+    if (versionCode <= 0L || versionCode > 2_100_000_000L) {
+        throw new GradleException("Generated versionCode is outside Android's supported range: ${versionCode}")
     }
+    return (int) versionCode
 }
 
 def getVersionName = {
@@ -73,6 +95,18 @@ android {
         abortOnError false
     }
 
+    signingConfigs {
+        customDebug {
+            storeFile file("debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
+        }
+    }
+
     defaultConfig {
         applicationId "git.artdeell.mjlaunch"
         minSdkVersion 21
@@ -100,6 +134,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix '.debug'
+            signingConfig signingConfigs.customDebug
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
