@@ -104,8 +104,13 @@ public class Accounts {
                 Account account = byFileName.remove(order.optString(i, ""));
                 if (account != null) sorted.add(account);
             }
-            // New accounts that are not present in the saved order are appended.
-            sorted.addAll(byFileName.values());
+            // Keep the filesystem order for accounts added after the last reorder.
+            for (Account account : accounts) {
+                if (account.mSaveLocation != null
+                        && byFileName.remove(account.mSaveLocation.getName()) != null) {
+                    sorted.add(account);
+                }
+            }
             accounts.clear();
             accounts.addAll(sorted);
         } catch (Exception error) {
@@ -155,6 +160,14 @@ public class Accounts {
         account.mSaveLocation = pickAccountPath();
         account.save();
         return account;
+    }
+
+    public static Account findByStorageKey(String storageKey) throws IOException {
+        if (storageKey == null || storageKey.trim().isEmpty()) return null;
+        for (Account account : load().accounts) {
+            if (storageKey.equals(account.getStorageKey())) return account;
+        }
+        return null;
     }
 
     public static void setCurrent(Account account) {
