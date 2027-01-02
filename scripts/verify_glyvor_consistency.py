@@ -134,6 +134,12 @@ def main() -> int:
             "Generated StarlingActivity account-error patch must preserve the complete first-frame callback",
         )
         require(
+            "def patch_preparer_download_retention(source: Path)" in bridge_text
+            and 'resources.join("sunrise-resources.json").is_file()' in bridge_text
+            and 'resources.join("assets/minecraft/sounds.json").is_file()' in bridge_text,
+            "Native preparer must retain fetched Minecraft files until the complete resources manifest and sounds file exist",
+        )
+        require(
             "def patch_android_logcat_branding(" in bridge_text
             and "def patch_android_lib_log_messages(" in bridge_text
             and 'let tag = c"starling";' in bridge_text

@@ -99,7 +99,7 @@ public class InstanceAdapter extends BaseAdapter {
         if(idx == mSelectionIndex && displaySelection) {
             extendedTextView.setBackgroundColor(ResourcesCompat.getColor(v.getResources(), R.color.glyvor_red_soft, v.getContext().getTheme()));
         }else {
-            extendedTextView.setBackgroundColor(ResourcesCompat.getColor(v.getResources(), R.color.background_bottom_bar, v.getContext().getTheme()));
+            extendedTextView.setBackgroundColor(Color.TRANSPARENT);
         }
     }
 
@@ -107,7 +107,7 @@ public class InstanceAdapter extends BaseAdapter {
         ExtendedTextView extendedTextView = (ExtendedTextView) v;
         extendedTextView.setCompoundDrawablesRelative(extra.icon, null, extendedTextView.getCompoundsDrawables()[2], null);
         extendedTextView.setText(extra.name);
-        extendedTextView.setBackgroundColor(ResourcesCompat.getColor(v.getResources(), R.color.background_bottom_bar, v.getContext().getTheme()));
+        extendedTextView.setBackgroundColor(Color.TRANSPARENT);
     }
 
     public void setView(View v, int index, boolean displaySelection) {
