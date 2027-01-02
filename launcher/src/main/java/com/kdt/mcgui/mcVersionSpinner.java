@@ -2,8 +2,13 @@ package com.kdt.mcgui;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.transition.Slide;
 import android.transition.Transition;
@@ -12,11 +17,14 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.ListView;
 import android.widget.PopupWindow;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.fragment.app.FragmentActivity;
 
@@ -60,7 +68,14 @@ public class mcVersionSpinner extends ExtendedTextView {
     /* The class is in charge of displaying its own list with adapter content being known in advance */
     private ListView mListView = null;
     private PopupWindow mPopupWindow = null;
-    private Object mPopupAnimation;
+    private Transition mPopupEnterTransition;
+    private Transition mPopupExitTransition;
+    private ValueAnimator mBottomPanelAnimator;
+    private View mBottomPanelBackground;
+    private int mBottomPanelCollapsedHeight;
+    private boolean mBottomPanelExpanded;
+    private boolean mPanelCollapseRequested;
+    private boolean mAnimatePanelDismiss = true;
     private int mSelectedIndex;
 
     private final InstanceAdapter mProfileAdapter = new InstanceAdapter(new InstanceAdapterExtra[]{
@@ -129,10 +144,12 @@ public class mcVersionSpinner extends ExtendedTextView {
                 if(mPopupWindow == null) getPopupWindow();
 
                 if(mPopupWindow.isShowing()){
-                    mPopupWindow.dismiss();
+                    hidePopup(true);
                     return;
                 }
+                mPanelCollapseRequested = false;
                 mPopupWindow.showAsDropDown(mcVersionSpinner.this, 0, offset);
+                animateBottomPanel(true, true);
                 // Post() is required for the layout inflation phase
                 post(() -> mListView.setSelection(mSelectedIndex));
             }
@@ -165,7 +182,10 @@ public class mcVersionSpinner extends ExtendedTextView {
         });
 
         mPopupWindow = new PopupWindow(mListView, MATCH_PARENT, getContext().getResources().getDimensionPixelOffset(R.dimen._184sdp));
-        mPopupWindow.setElevation(5);
+        // Keep the popup window transparent: the expanded footer behind it is the
+        // only visible surface, so the version list reads as one continuous panel.
+        mPopupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        mPopupWindow.setElevation(0f);
         mPopupWindow.setClippingEnabled(false);
 
         // Block clicking outside of the popup window
@@ -173,29 +193,158 @@ public class mcVersionSpinner extends ExtendedTextView {
         mPopupWindow.setFocusable(true);
         mPopupWindow.setTouchInterceptor((v, event) -> {
             if(event.getAction() == MotionEvent.ACTION_OUTSIDE){
-                mPopupWindow.dismiss();
+                hidePopup(true);
                 return true;
             }
             return false;
         });
 
 
-        // Custom animation, nice slide in
+        // Animate the version panel upward when opening and downward when closing.
+        // Separate transition instances keep enter and exit timing independent.
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M){
-            mPopupAnimation = new Slide(Gravity.BOTTOM);
-            mPopupWindow.setEnterTransition((Transition) mPopupAnimation);
-            mPopupWindow.setExitTransition((Transition) mPopupAnimation);
+            mPopupEnterTransition = new Slide(Gravity.BOTTOM);
+            mPopupEnterTransition.setDuration(240);
+            mPopupEnterTransition.setInterpolator(new DecelerateInterpolator(1.2f));
+
+            mPopupExitTransition = new Slide(Gravity.BOTTOM);
+            mPopupExitTransition.setDuration(180);
+            mPopupExitTransition.setInterpolator(new AccelerateInterpolator(1.2f));
+
+            mPopupWindow.setEnterTransition(mPopupEnterTransition);
+            mPopupWindow.setExitTransition(mPopupExitTransition);
         }
+
+        mPopupWindow.setOnDismissListener(() -> {
+            if (mBottomPanelExpanded && !mPanelCollapseRequested) {
+                mPanelCollapseRequested = true;
+                animateBottomPanel(false, mAnimatePanelDismiss);
+            }
+            mAnimatePanelDismiss = true;
+        });
+    }
+
+    /**
+     * Expands or collapses the existing footer as one continuous surface.
+     * Its bottom edge stays attached to the screen; only its height changes.
+     * The transparent PopupWindow renders the clickable version rows above it.
+     */
+    private void animateBottomPanel(boolean expanded, boolean animate) {
+        View panel = getBottomPanelBackground();
+        if (panel == null) return;
+
+        if (mBottomPanelAnimator != null) {
+            mBottomPanelAnimator.cancel();
+            mBottomPanelAnimator = null;
+        }
+
+        ConstraintLayout.LayoutParams params =
+                (ConstraintLayout.LayoutParams) panel.getLayoutParams();
+
+        if (expanded && !mBottomPanelExpanded) {
+            int measuredHeight = panel.getHeight();
+            if (measuredHeight <= 0) {
+                panel.post(() -> {
+                    if (mPopupWindow != null && mPopupWindow.isShowing()) {
+                        animateBottomPanel(true, animate);
+                    }
+                });
+                return;
+            }
+
+            // Remove the spinner's top constraint and keep the original bottom anchor.
+            // A fixed height then grows upward from the same bottom edge.
+            mBottomPanelCollapsedHeight = measuredHeight;
+            params.topToTop = ConstraintLayout.LayoutParams.UNSET;
+            params.topToBottom = ConstraintLayout.LayoutParams.UNSET;
+            params.height = mBottomPanelCollapsedHeight;
+            mBottomPanelExpanded = true;
+            panel.setLayoutParams(params);
+        } else if (!expanded && !mBottomPanelExpanded) {
+            return;
+        }
+
+        params = (ConstraintLayout.LayoutParams) panel.getLayoutParams();
+        int currentHeight = params.height;
+        int targetHeight = expanded
+                ? mBottomPanelCollapsedHeight
+                    + getResources().getDimensionPixelOffset(R.dimen._184sdp)
+                : mBottomPanelCollapsedHeight;
+
+        if (!animate || currentHeight == targetHeight) {
+            params.height = targetHeight;
+            panel.setLayoutParams(params);
+            if (!expanded) restoreCollapsedBottomPanel(panel);
+            return;
+        }
+
+        ValueAnimator animator = ValueAnimator.ofInt(currentHeight, targetHeight);
+        animator.setDuration(expanded ? 240L : 180L);
+        animator.setInterpolator(expanded
+                ? new DecelerateInterpolator(1.2f)
+                : new AccelerateInterpolator(1.2f));
+        animator.addUpdateListener(valueAnimator -> {
+            ConstraintLayout.LayoutParams currentParams =
+                    (ConstraintLayout.LayoutParams) panel.getLayoutParams();
+            currentParams.height = (Integer) valueAnimator.getAnimatedValue();
+            panel.setLayoutParams(currentParams);
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            private boolean cancelled;
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                cancelled = true;
+                if (mBottomPanelAnimator == animator) mBottomPanelAnimator = null;
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (mBottomPanelAnimator == animator) mBottomPanelAnimator = null;
+                if (!cancelled && !expanded) restoreCollapsedBottomPanel(panel);
+            }
+        });
+        mBottomPanelAnimator = animator;
+        animator.start();
+    }
+
+    private void restoreCollapsedBottomPanel(View panel) {
+        ConstraintLayout.LayoutParams params =
+                (ConstraintLayout.LayoutParams) panel.getLayoutParams();
+        params.topToTop = R.id.mc_version_spinner;
+        params.topToBottom = ConstraintLayout.LayoutParams.UNSET;
+        params.height = 0;
+        panel.setLayoutParams(params);
+        mBottomPanelExpanded = false;
+        mPanelCollapseRequested = false;
+    }
+
+    private View getBottomPanelBackground() {
+        if (mBottomPanelBackground == null) {
+            View root = getRootView();
+            if (root != null) {
+                mBottomPanelBackground = root.findViewById(R.id._background_display_view);
+            }
+            if (mBottomPanelBackground != null
+                    && !(mBottomPanelBackground.getLayoutParams()
+                    instanceof ConstraintLayout.LayoutParams)) {
+                mBottomPanelBackground = null;
+            }
+        }
+        return mBottomPanelBackground;
     }
 
     private void hidePopup(boolean animate) {
         if(mPopupWindow == null) return;
+        mAnimatePanelDismiss = animate;
+        if (mBottomPanelExpanded && !mPanelCollapseRequested) {
+            mPanelCollapseRequested = true;
+            animateBottomPanel(false, animate);
+        }
         if(!animate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            mPopupWindow.setEnterTransition(null);
             mPopupWindow.setExitTransition(null);
             mPopupWindow.dismiss();
-            mPopupWindow.setEnterTransition((Transition) mPopupAnimation);
-            mPopupWindow.setExitTransition((Transition) mPopupAnimation);
+            mPopupWindow.setExitTransition(mPopupExitTransition);
         }else {
             mPopupWindow.dismiss();
         }
