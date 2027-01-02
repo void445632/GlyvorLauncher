@@ -440,4 +440,12 @@ Kode sumber Glyvor: https://github.com/void445632/Glyvor-launcher</string>
     <string name="local_login_uuid_hint">Kosongkan untuk membuat UUID offline otomatis</string>
     <string name="local_login_bad_uuid_title">UUID tidak valid</string>
     <string name="local_login_bad_uuid_text">Masukkan UUID 32 digit (dengan atau tanpa tanda hubung), atau kosongkan.</string>
+    <!-- Account manager controls -->
+    <string name="account_manager_refresh">Perbarui</string>
+    <string name="account_manager_uuid">UUID</string>
+    <string name="account_manager_uuid_copy">Salin UUID</string>
+    <string name="account_manager_uuid_copied">UUID disalin</string>
+    <string name="account_manager_refreshed">Sesi akun diperbarui</string>
+    <string name="account_manager_wardrobe">Skin & cape</string>
+    <string name="account_manager_drag_hint">Tekan dan geser untuk mengurutkan akun.</string>
 </resources>
