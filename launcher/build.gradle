@@ -79,6 +79,15 @@ def getCFApiKey = {
     return "DUMMY"
 }
 
+def getOAuthClientId = {
+    String key = System.getenv("OAUTH_CLIENT_ID")
+    if (key != null && !key.trim().isEmpty()) return key.trim()
+    File oauthClientIdFile = new File(rootProject.projectDir, ".oauth_client_id.txt")
+    if (oauthClientIdFile.canRead() && oauthClientIdFile.isFile()) return oauthClientIdFile.text.trim()
+    logger.warn('BUILD: OAUTH_CLIENT_ID is not configured; Microsoft device-code sign-in will be unavailable.')
+    return ""
+}
+
 configurations {
     instrumentedClasspath {
         canBeConsumed = false
@@ -113,6 +122,8 @@ android {
         targetSdkVersion 36
         versionCode getDateSeconds()
         versionName getVersionName()
+        def oauthClientId = getOAuthClientId()
+        buildConfigField "String", "OAUTH_CLIENT_ID", "\"${oauthClientId.replace('\\', '\\\\').replace('"', '\\\"')}\""
         multiDexEnabled false //important
         resValue 'string', 'curseforge_api_key', getCFApiKey()
         resValue 'string', 'group_id', 'git.artdeell'

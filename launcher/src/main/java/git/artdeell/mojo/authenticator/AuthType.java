@@ -3,6 +3,7 @@ package git.artdeell.mojo.authenticator;
 import com.google.gson.annotations.SerializedName;
 
 import git.artdeell.mojo.authenticator.impl.ElyByBackgroundLogin;
+import git.artdeell.mojo.authenticator.impl.AuthServerBackgroundLogin;
 import git.artdeell.mojo.authenticator.impl.MicrosoftBackgroundLogin;
 
 import git.artdeell.mojo.R;
@@ -23,7 +24,9 @@ public enum AuthType {
             "http://skinsystem.ely.by/skins/%s.png"
     ),
     @SerializedName("local")
-    LOCAL(null, 0, null, null);
+    LOCAL(null, 0, null, null),
+    @SerializedName("auth_server")
+    AUTH_SERVER(AuthServerBackgroundLogin.CREATOR, R.drawable.ic_auth_elyby, null, null);
 
     private final BackgroundLogin.Creator mCreator;
     public final int iconResource;

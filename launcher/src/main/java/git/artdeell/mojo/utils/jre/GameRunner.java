@@ -12,6 +12,7 @@ import git.artdeell.mojo.Architecture;
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.authenticator.AuthType;
 import git.artdeell.mojo.authenticator.accounts.Account;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
@@ -368,9 +369,20 @@ public class GameRunner {
         }
     }
 
+    private static String getInjectorUrl(Account account) {
+        if (account == null || account.authType == null) return null;
+        if (account.authType == AuthType.AUTH_SERVER) return account.authServerUrl;
+        return account.authType.injectorUrl;
+    }
+
     private static boolean performAuthPing(Context context, Account account) {
-        String injectorUrl = account.authType.injectorUrl;
-        if(injectorUrl == null) return true;
+        String injectorUrl = getInjectorUrl(account);
+        if (injectorUrl == null || injectorUrl.trim().isEmpty()) return true;
+        // Custom auth-server URLs have already been resolved from their Authlib Injector
+        // metadata. Do not downgrade these accounts to offline merely because a HEAD ping
+        // to their API base URL is unsupported by the server.
+        if (account.authType == AuthType.AUTH_SERVER) return true;
+
         Logger.appendToLog("Pinging authentication service...");
         if(DownloadUtils.pingInjectorUrl(injectorUrl)) return true;
         Logger.appendToLog("Authentication service did not respond, disabling");
@@ -379,8 +391,8 @@ public class GameRunner {
     }
 
     private static void addAuthlibInjectorArgs(List<String> javaArgList, Account account) {
-        String injectorUrl = account.authType.injectorUrl;
-        if(injectorUrl == null) return;
+        String injectorUrl = getInjectorUrl(account);
+        if(injectorUrl == null || injectorUrl.trim().isEmpty()) return;
         javaArgList.add("-javaagent:"+Tools.DIR_DATA+"/authlib-injector/authlib-injector.jar="+injectorUrl);
     }
 

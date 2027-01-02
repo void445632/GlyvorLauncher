@@ -650,4 +650,21 @@ Glyvor source: https://github.com/void445632/Glyvor-launcher</string>
     <string name="account_manager_security_note">Saved account sessions stay in the existing local account storage. Do not share account files or tokens.</string>
 
     <string name="account_manager_type_auth_server">Other authentication server</string>
+    <string name="account_device_code_title">Sign in to Microsoft</string>
+    <string name="account_device_code_message">Enter code %1$s at %2$s to authorize this launcher. The code is copied automatically.</string>
+    <string name="account_device_code_open">Open verification page</string>
+    <string name="account_device_code_copy">Copy code</string>
+    <string name="account_device_code_copied">Microsoft sign-in code copied</string>
+    <string name="auth_select_server">Other authentication server</string>
+    <string name="auth_server_title">Sign in with an authentication server</string>
+    <string name="auth_server_url_hint">Authlib-injector server URL</string>
+    <string name="auth_server_username_hint">Email or username</string>
+    <string name="auth_server_password_hint">Password</string>
+    <string name="auth_server_missing_title">Missing information</string>
+    <string name="auth_server_missing_text">Enter the server URL, username and password.</string>
+    <string name="auth_server_choose_profile">Choose a Minecraft profile</string>
+    <string name="local_login_uuid_optional">Profile UUID (optional)</string>
+    <string name="local_login_uuid_hint">Leave empty to generate an offline UUID</string>
+    <string name="local_login_bad_uuid_title">Invalid UUID</string>
+    <string name="local_login_bad_uuid_text">Enter a 32-digit UUID (with or without hyphens), or leave it empty.</string>
 </resources>

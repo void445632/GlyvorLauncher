@@ -13,6 +13,8 @@ import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.extra.ExtraConstants;
+import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.progresskeeper.ProgressKeeper;
 
 public class SelectAuthFragment extends Fragment {
@@ -28,9 +30,15 @@ public class SelectAuthFragment extends Fragment {
         Button mLocalButton = view.findViewById(R.id.button_local_authentication);
         Button mElyByButton = view.findViewById(R.id.button_elyby_authentication);
 
-        mMicrosoftButton.setOnClickListener(v -> launchAuthFragment(MicrosoftLoginFragment.class, MicrosoftLoginFragment.TAG));
+        mMicrosoftButton.setOnClickListener(v -> {
+            if (!ProgressLayout.ensureNoOngoingTasks(requireContext(), ProgressLayout.AUTHENTICATE)) return;
+            Tools.backToMainMenu(requireActivity());
+            ExtraCore.setValue(ExtraConstants.MICROSOFT_LOGIN_TODO, "device_code");
+        });
         mLocalButton.setOnClickListener(v -> launchAuthFragment(LocalLoginFragment.class, LocalLoginFragment.TAG));
         mElyByButton.setOnClickListener(v -> launchAuthFragment(ElyByLoginFragment.class, ElyByLoginFragment.TAG));
+        view.findViewById(R.id.button_auth_server).setOnClickListener(v ->
+                launchAuthFragment(AuthServerLoginFragment.class, AuthServerLoginFragment.TAG));
     }
 
     private void launchAuthFragment(Class<? extends  Fragment> fragmentClass, String fragmentTag) {

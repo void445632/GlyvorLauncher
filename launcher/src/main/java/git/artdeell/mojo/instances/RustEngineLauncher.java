@@ -101,8 +101,12 @@ public final class RustEngineLauncher {
                 }
                 if (account.accessToken == null || account.accessToken.isEmpty()
                         || account.expiresAt <= System.currentTimeMillis() + 30_000L) {
-                    if (account.refreshToken == null || account.refreshToken.trim().isEmpty()
-                            || "0".equals(account.refreshToken)) {
+                    boolean canRefreshAuthServer = account.authType == AuthType.AUTH_SERVER
+                            && account.authServerUrl != null && !account.authServerUrl.trim().isEmpty()
+                            && account.clientToken != null && !account.clientToken.trim().isEmpty();
+                    boolean canRefreshStandard = account.refreshToken != null
+                            && !account.refreshToken.trim().isEmpty() && !"0".equals(account.refreshToken);
+                    if (!canRefreshAuthServer && !canRefreshStandard) {
                         Toast.makeText(activity,
                                 "Sesi akun sudah kedaluwarsa. Silakan masuk kembali.",
                                 Toast.LENGTH_LONG).show();
