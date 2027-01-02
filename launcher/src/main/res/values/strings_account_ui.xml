@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_ui_title">Accounts</string>
+    <string name="account_ui_customize">Customize</string>
+    <string name="account_ui_add">Add</string>
+    <string name="account_ui_empty">No accounts yet</string>
+    <string name="account_ui_wardrobe">Skin and cape</string>
+    <string name="account_ui_copy">Copy UUID</string>
+    <string name="account_ui_refresh">Refresh login</string>
+    <string name="account_ui_up">Move up</string>
+    <string name="account_ui_down">Move down</string>
+    <string name="account_ui_accent">Accent color</string>
+    <string name="account_ui_corner">Card corners</string>
+    <string name="account_ui_grid">Grid view</string>
+    <string name="account_ui_chroma">Chroma names</string>
+    <string name="account_ui_background">Choose background</string>
+    <string name="account_ui_background_remove">Remove background</string>
+    <string name="account_ui_reset">Reset</string>
+</resources>
