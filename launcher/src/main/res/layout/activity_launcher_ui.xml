@@ -27,6 +27,18 @@
         android:src="@drawable/ic_account_manager"
         android:scaleType="fitCenter"
         android:padding="@dimen/_12sdp"
+        app:layout_constraintEnd_toStartOf="@+id/account_wardrobe_button"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageButton
+        android:id="@+id/account_wardrobe_button"
+        android:layout_width="@dimen/_52sdp"
+        android:layout_height="@dimen/_52sdp"
+        android:background="?attr/selectableItemBackground"
+        android:contentDescription="Account wardrobe"
+        android:src="@drawable/ic_px_image"
+        android:scaleType="fitCenter"
+        android:padding="@dimen/_12sdp"
         app:layout_constraintEnd_toStartOf="@+id/setting_button"
         app:layout_constraintTop_toTopOf="parent" />
 
