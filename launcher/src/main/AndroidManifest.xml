@@ -65,6 +65,11 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".AccountWardrobeActivity"
+            android:exported="false"
+            android:label="Account Wardrobe"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".LauncherActivity"
             android:label="@string/app_short_name"
             android:windowSoftInputMode="adjustResize"/>

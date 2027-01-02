@@ -384,19 +384,21 @@
     <string name="preference_credits_link_failed">Tidak ada browser untuk membuka tautan ini.</string>
     <string name="preference_credits_message">Glyvor Launcher
 
-Basis launcher: MojoLauncher, yang dikembangkan dari PojavLauncher. Berlisensi GNU LGPLv3 (lihat lisensi launcher yang disertakan atau lihat file LICENSE yang disertakan).
+Proyek launcher upstream:
+MojoLauncher (https://github.com/MojoLauncher/MojoLauncher), berbasis PojavLauncher (https://github.com/PojavLauncherTeam/PojavLauncher).
+Lisensi kode dasar asli: GNU LGPLv3; teks lisensi asli disimpan di LICENSE-LGPL-3.0.txt.
+Turunan Glyvor yang mengintegrasikan komponen wardrobe turunan ZL2: GNU GPLv3-or-later; lihat LICENSE.
 
-Engine native: Starling, yang berbasis Sunrise.
-
-Required Notice: Copyright The Sunrise contributors (https://github.com/sunrise-org/sunrise)
-
-Licensor Line of Business: Sunrise, a Minecraft-compatible game client, server and launcher (https://github.com/sunrise-org/sunrise)
+Engine native:
+Starling (https://github.com/starling-client/starling), berbasis Sunrise (https://github.com/sunrise-org/sunrise).
+Required Notice: Copyright The Sunrise contributors (https://github.com/sunrise-org/sunrise).
+Licensor Line of Business: Sunrise, a Minecraft-compatible game client, server and launcher.
 
 Lisensi engine: PolyForm Shield License 1.0.0 dengan Sunrise Additional Terms 1.0.
+Preview pemain SkinView3D: MIT License; lihat launcher/src/main/res/raw/skinview3d_license.txt.
+Pemberitahuan pihak ketiga dan teks lisensi kode impor disertakan bersama proyek.
 
-Pemberitahuan pihak ketiga dan lisensi kode impor tersedia bersama engine di assets/licenses/native-engine.
-
-Kode sumber Glyvor: https://github.com/void445632/Glyvor-launcher</string>
+Kode sumber Glyvor: https://github.com/void445632/GlyvorLauncher</string>
 
     <!-- Pusat akun -->
     <string name="account_manager_open">Buka pusat akun</string>
@@ -440,4 +442,12 @@ Kode sumber Glyvor: https://github.com/void445632/Glyvor-launcher</string>
     <string name="local_login_uuid_hint">Kosongkan untuk membuat UUID offline otomatis</string>
     <string name="local_login_bad_uuid_title">UUID tidak valid</string>
     <string name="local_login_bad_uuid_text">Masukkan UUID 32 digit (dengan atau tanpa tanda hubung), atau kosongkan.</string>
+    <!-- Account manager controls -->
+    <string name="account_manager_refresh">Perbarui</string>
+    <string name="account_manager_uuid">UUID</string>
+    <string name="account_manager_uuid_copy">Salin UUID</string>
+    <string name="account_manager_uuid_copied">UUID disalin</string>
+    <string name="account_manager_refreshed">Sesi akun diperbarui</string>
+    <string name="account_manager_wardrobe">Skin &amp; cape</string>
+    <string name="account_manager_drag_hint">Tekan dan geser untuk mengurutkan akun.</string>
 </resources>

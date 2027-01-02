@@ -64,6 +64,11 @@ public class Account {
         }
     }
 
+    /** Stable private filename used by the launcher to identify this saved profile. */
+    public String getStorageKey() {
+        return mSaveLocation == null ? null : mSaveLocation.getName();
+    }
+
     public boolean isLocal(){
         return accessToken.equals("0");
     }
