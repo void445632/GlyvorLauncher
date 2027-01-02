@@ -613,7 +613,8 @@
 
 Upstream launcher projects:
 MojoLauncher (https://github.com/MojoLauncher/MojoLauncher), based on PojavLauncher (https://github.com/PojavLauncherTeam/PojavLauncher).
-Launcher license: GNU LGPLv3. See the bundled LICENSE file and upstream copyright notices.
+Original base-source license: GNU LGPLv3; the original text is preserved in LICENSE-LGPL-3.0.txt.
+Integrated Glyvor derivative including the ZL2-derived account wardrobe components: GNU GPLv3-or-later; see LICENSE.
 
 Native engine:
 Starling (https://github.com/starling-client/starling), based on Sunrise (https://github.com/sunrise-org/sunrise).
@@ -621,9 +622,10 @@ Required Notice: Copyright The Sunrise contributors (https://github.com/sunrise-
 Licensor Line of Business: Sunrise, a Minecraft-compatible game client, server and launcher.
 
 Engine license: PolyForm Shield License 1.0.0 with Sunrise Additional Terms 1.0.
-Third-party notices and imported-code license texts are bundled in assets/licenses/native-engine.
+SkinView3D player preview: MIT License; see launcher/src/main/res/raw/skinview3d_license.txt.
+Third-party notices and imported-code license texts are bundled with the project.
 
-Glyvor source: https://github.com/void445632/Glyvor-launcher</string>
+Glyvor source: https://github.com/void445632/GlyvorLauncher</string>
 
     <!-- Account center -->
     <string name="account_manager_open">Open account center</string>
