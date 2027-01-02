@@ -422,4 +422,5 @@ Kode sumber Glyvor: https://github.com/void445632/Glyvor-launcher</string>
     <string name="account_manager_switched">Akun aktif diganti ke %1$s</string>
     <string name="account_manager_security_note">Sesi akun tetap tersimpan di penyimpanan akun lokal Glyvor. Jangan bagikan file akun atau token Anda.</string>
 
+    <string name="account_manager_type_auth_server">Server autentikasi lain</string>
 </resources>
