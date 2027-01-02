@@ -17,7 +17,9 @@
     <color name="divider">@color/background_overlay</color>
     <color name="background_overlay">#F8F2F2</color>
     <color name="background_status_bar">#FFFFFF</color>
-    <color name="background_bottom_bar">#FFF7F7</color>
+    <color name="background_bottom_bar">#F3F4F6</color>
+    <color name="background_bottom_top">#E9EBF0</color>
+    <color name="background_bottom_border">#DADDE4</color>
     <color name="icon_outline_color">#B9000C</color>
 
     <color name="primary_text">#191919</color>
