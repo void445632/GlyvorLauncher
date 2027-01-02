@@ -5,6 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_app"
     android:paddingHorizontal="@dimen/fragment_padding_medium">
+
     <androidx.constraintlayout.widget.ConstraintLayout
         xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
@@ -19,32 +20,40 @@
             android:id="@+id/button_microsoft_authentication"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_25sdp"
             android:text="@string/auth_select_microsoft"
             android:textSize="@dimen/_12ssp"
-            android:layout_marginHorizontal="@dimen/_25sdp"
-            android:layout_marginBottom="@dimen/_20sdp"
-            app:layout_constraintTop_toTopOf="parent"
-            />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/button_elyby_authentication"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_25sdp"
+            android:layout_marginTop="@dimen/_14sdp"
             android:text="@string/auth_select_elyby"
             android:textSize="@dimen/_12ssp"
+            app:layout_constraintTop_toBottomOf="@id/button_microsoft_authentication" />
+
+        <com.kdt.mcgui.MineButton
+            android:id="@+id/button_auth_server"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/_25sdp"
-            android:layout_marginTop="@dimen/_20sdp"
-            app:layout_constraintTop_toBottomOf="@+id/button_microsoft_authentication" />
+            android:layout_marginTop="@dimen/_14sdp"
+            android:text="@string/auth_select_server"
+            android:textSize="@dimen/_12ssp"
+            app:layout_constraintTop_toBottomOf="@id/button_elyby_authentication" />
 
         <Button
             android:id="@+id/button_local_authentication"
             android:layout_width="match_parent"
             android:layout_height="@dimen/_42sdp"
+            android:layout_marginHorizontal="@dimen/_25sdp"
+            android:layout_marginTop="@dimen/_14sdp"
             android:text="@string/auth_select_local"
             android:textSize="@dimen/_12ssp"
-            android:layout_marginHorizontal="@dimen/_25sdp"
-            android:layout_marginTop="@dimen/_20sdp"
-            app:layout_constraintTop_toBottomOf="@+id/button_elyby_authentication" />
+            app:layout_constraintTop_toBottomOf="@id/button_auth_server" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </FrameLayout>

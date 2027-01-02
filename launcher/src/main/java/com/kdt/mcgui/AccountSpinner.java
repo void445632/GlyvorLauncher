@@ -3,6 +3,10 @@ package com.kdt.mcgui;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -33,6 +37,8 @@ import git.artdeell.mojo.authenticator.AuthType;
 import git.artdeell.mojo.authenticator.BackgroundLogin;
 import git.artdeell.mojo.authenticator.accounts.Accounts;
 import git.artdeell.mojo.authenticator.accounts.Account;
+import git.artdeell.mojo.authenticator.accounts.AuthServerProfile;
+import git.artdeell.mojo.authenticator.impl.AuthServerBackgroundLogin;
 import git.artdeell.mojo.authenticator.listener.LoginListener;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
@@ -42,6 +48,9 @@ import git.artdeell.mojo.progresskeeper.ProgressKeeper;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Objects;
+import java.util.List;
+import java.util.UUID;
+import java.nio.charset.StandardCharsets;
 
 import fr.spse.extended_view.ExtendedTextView;
 import git.artdeell.mojo.R;
@@ -53,6 +62,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     private final ValueAnimator mLoginStepAnimator = ValueAnimator.ofFloat(mMaxSteps);
     private final Paint mLoginBarPaint = new Paint();
     private float mLoginStep;
+    private volatile boolean mCancelLogin;
 
     class LoginExtraListener implements ExtraListener<String> {
         private final AuthType mAuthType;
@@ -73,11 +83,26 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     /* Login listeners */
     private final ExtraListener<String> mMicrosoftLoginListener = new LoginExtraListener(AuthType.MICROSOFT);
     private final ExtraListener<String> mElyByLoginListener = new LoginExtraListener(AuthType.ELY_BY);
+    private final ExtraListener<String[]> mAuthServerLoginListener = (key, value) -> {
+        mLoginBarPaint.setColor(getResources().getColor(R.color.minebutton_color));
+        AuthServerBackgroundLogin.createAccount(AccountSpinner.this, value);
+        return false;
+    };
     private final ExtraListener<String[]> mMojangLoginListener = (key, value) -> {
         try {
-            Account account = Accounts.create(acc-> acc.username = value[0]);
+            final String username = value[0];
+            final String suppliedUuid = value.length > 1 ? value[1] : "";
+            Account account = Accounts.create(acc -> {
+                acc.username = username;
+                acc.authType = AuthType.LOCAL;
+                acc.accessToken = "0";
+                acc.refreshToken = "0";
+                acc.profileId = suppliedUuid == null || suppliedUuid.trim().isEmpty()
+                        ? UUID.nameUUIDFromBytes(("OfflinePlayer:" + username).getBytes(StandardCharsets.UTF_8)).toString()
+                        : normalizeUuid(suppliedUuid);
+            });
             onLoginDone(account);
-        }catch (IOException e) {
+        } catch (Exception e) {
             onLoginError(e);
         }
         return false;
@@ -136,6 +161,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
         ExtraCore.addExtraListener(ExtraConstants.MOJANG_LOGIN_TODO, mMojangLoginListener);
         ExtraCore.addExtraListener(ExtraConstants.MICROSOFT_LOGIN_TODO, mMicrosoftLoginListener);
         ExtraCore.addExtraListener(ExtraConstants.ELYBY_LOGIN_TODO, mElyByLoginListener);
+        ExtraCore.addExtraListener(ExtraConstants.AUTH_SERVER_LOGIN_TODO, mAuthServerLoginListener);
         ExtraCore.addExtraListener(ExtraConstants.REFRESH_ACCOUNT_SPINNER, mRefreshAccountsListener);
     }
 
@@ -223,6 +249,71 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
         }
 
         Tools.showErrorRemote(errorMessage);
+    }
+
+    @Override
+    public void onDeviceCodeReceived(String verificationUrl, String userCode) {
+        Tools.runOnUiThread(() -> {
+            Context context = getContext();
+            if (!(context instanceof Activity)) return;
+
+            mCancelLogin = false;
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Microsoft device code", userCode));
+            }
+            Toast.makeText(context, R.string.account_device_code_copied, Toast.LENGTH_SHORT).show();
+
+            new AlertDialog.Builder(context)
+                    .setTitle(R.string.account_device_code_title)
+                    .setMessage(context.getString(R.string.account_device_code_message, userCode, verificationUrl))
+                    .setPositiveButton(R.string.account_device_code_open, (dialog, which) -> {
+                        try {
+                            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(verificationUrl)));
+                        } catch (Exception error) {
+                            Tools.showError(context, error);
+                        }
+                    })
+                    .setNeutralButton(R.string.account_device_code_copy, (dialog, which) -> {
+                        ClipboardManager manager = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (manager != null) manager.setPrimaryClip(ClipData.newPlainText("Microsoft device code", userCode));
+                        Toast.makeText(context, R.string.account_device_code_copied, Toast.LENGTH_SHORT).show();
+                    })
+                    .setNegativeButton(android.R.string.cancel, (dialog, which) -> mCancelLogin = true)
+                    .setOnCancelListener(dialog -> mCancelLogin = true)
+                    .show();
+        });
+    }
+
+    @Override
+    public boolean isLoginCancelled() {
+        return mCancelLogin;
+    }
+
+    @Override
+    public void onProfileSelectionRequired(List<AuthServerProfile> profiles, ProfileSelectionCallback callback) {
+        Tools.runOnUiThread(() -> {
+            if (profiles == null || profiles.isEmpty()) {
+                callback.onSelected(null);
+                return;
+            }
+            String[] labels = new String[profiles.size()];
+            for (int i = 0; i < profiles.size(); i++) labels[i] = profiles.get(i).name;
+            new AlertDialog.Builder(getContext())
+                    .setTitle(R.string.auth_server_choose_profile)
+                    .setItems(labels, (dialog, which) -> callback.onSelected(profiles.get(which)))
+                    .setOnCancelListener(dialog -> callback.onSelected(null))
+                    .show();
+        });
+    }
+
+    private static String normalizeUuid(String value) {
+        String uuid = value == null ? "" : value.trim().replace("-", "");
+        if (!uuid.matches("(?i)^[0-9a-f]{32}$")) {
+            throw new IllegalArgumentException("Enter a valid UUID, or leave the field empty.");
+        }
+        return uuid.substring(0, 8) + "-" + uuid.substring(8, 12) + "-" +
+                uuid.substring(12, 16) + "-" + uuid.substring(16, 20) + "-" + uuid.substring(20);
     }
 
     @Override

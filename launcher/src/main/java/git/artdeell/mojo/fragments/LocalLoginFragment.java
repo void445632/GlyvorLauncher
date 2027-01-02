@@ -22,6 +22,7 @@ public class LocalLoginFragment extends Fragment {
 
     private final Pattern mUsernameValidationPattern;
     private EditText mUsernameEditText;
+    private EditText mUuidEditText;
 
     public LocalLoginFragment(){
         super(R.layout.fragment_local_login);
@@ -31,15 +32,21 @@ public class LocalLoginFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         mUsernameEditText = view.findViewById(R.id.login_edit_email);
+        mUuidEditText = view.findViewById(R.id.login_edit_uuid);
         view.findViewById(R.id.login_button).setOnClickListener(v -> {
+            Context context = v.getContext();
             if(!checkEditText()) {
-                Context context = v.getContext();
                 Tools.dialog(context, context.getString(R.string.local_login_bad_username_title), context.getString(R.string.local_login_bad_username_text));
+                return;
+            }
+            String uuid = mUuidEditText.getText().toString().trim();
+            if (!uuid.isEmpty() && !uuid.replace("-", "").matches("(?i)^[0-9a-f]{32}$")) {
+                Tools.dialog(context, context.getString(R.string.local_login_bad_uuid_title), context.getString(R.string.local_login_bad_uuid_text));
                 return;
             }
 
             ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{
-                    mUsernameEditText.getText().toString(), "" });
+                    mUsernameEditText.getText().toString().trim(), uuid });
 
             Tools.swapFragment(requireActivity(), MainMenuFragment.class, MainMenuFragment.TAG, null);
         });

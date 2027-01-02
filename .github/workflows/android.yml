@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 90
     env:
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+      OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
     steps:
       - name: Checkout source and submodules
         uses: actions/checkout@v4

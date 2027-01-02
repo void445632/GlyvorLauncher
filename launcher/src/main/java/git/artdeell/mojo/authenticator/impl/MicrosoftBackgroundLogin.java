@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.authenticator.AuthType;
 import git.artdeell.mojo.authenticator.BackgroundLogin;
@@ -74,7 +75,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
             loginListener.setMaxLoginProgress(5);
             try {
                 notifyProgress(loginListener, 1);
-                String accessToken = acquireAccessToken(isRefresh, code);
+                String accessToken = isRefresh ? acquireAccessToken(true, code) : acquireDeviceCodeToken(loginListener);
                 notifyProgress(loginListener, 2);
                 String xboxLiveToken = acquireXBLToken(accessToken);
                 notifyProgress(loginListener, 3);
@@ -87,8 +88,10 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
                 msXsts  = xsts[0];
                 continuation.call();
             }catch (Exception e){
-                Log.e("MicroAuth", "Exception thrown during authentication", e);
-                Tools.runOnUiThread(()->loginListener.onLoginError(e));
+                if (!loginListener.isLoginCancelled()) {
+                    Log.e("MicroAuth", "Exception thrown during authentication", e);
+                    Tools.runOnUiThread(()->loginListener.onLoginError(e));
+                }
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.AUTHENTICATE);
             }
@@ -125,31 +128,193 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
         }, account.refreshToken, true);
     }
 
-    private String acquireAccessToken(boolean isRefresh, String code) throws IOException, PresentableException {
-        URL url = new URL(authTokenUrl);
-        Log.i("MicrosoftLogin", isRefresh ? "Refreshing Microsoft account session" : "Starting Microsoft account sign-in");
+    private String acquireAccessToken(boolean isRefresh, String refreshToken) throws IOException, PresentableException {
+        String clientId = BuildConfig.OAUTH_CLIENT_ID;
+        if (clientId == null || clientId.trim().isEmpty()) {
+            throw new IOException("Microsoft OAuth client ID is not configured. Add the OAUTH_CLIENT_ID GitHub secret.");
+        }
 
-        String formData = CommonLoginUtils.convertToFormData(
-                "client_id", "00000000402b5328",
-                isRefresh ? "refresh_token" : "code", code,
-                "grant_type", isRefresh ? "refresh_token" : "authorization_code",
-                "redirect_url", "https://login.live.com/oauth20_desktop.srf",
-                "scope", "service::user.auth.xboxlive.com::MBI_SSL"
+        // ZL2 PE uses the Live OAuth refresh endpoint for both existing and newly
+        // issued Microsoft refresh tokens; keep that behaviour for account compatibility.
+        String formData = encodeForm(
+                "client_id", clientId,
+                "refresh_token", refreshToken,
+                "grant_type", "refresh_token"
         );
+        HttpResult result = requestForm("https://login.live.com/oauth20_token.srf", formData);
+        if (result.status < 200 || result.status >= 300) {
+            throw new IOException("Microsoft token refresh failed: " + result.body);
+        }
+        try {
+            JSONObject response = new JSONObject(result.body);
+            msRefreshToken = response.optString("refresh_token", refreshToken);
+            return response.getString("access_token");
+        } catch (JSONException error) {
+            throw new IOException("Microsoft returned an invalid refresh-token response.", error);
+        }
+    }
 
-        OAuthTokenResponse response = CommonLoginUtils.exchangeAuthCode(url, formData);
-        msRefreshToken = response.refreshToken;
-        return response.accessToken;
+    private String acquireDeviceCodeToken(@NonNull LoginListener listener) throws Exception {
+        String clientId = BuildConfig.OAUTH_CLIENT_ID;
+        if (clientId == null || clientId.trim().isEmpty()) {
+            throw new IOException("Microsoft OAuth client ID is not configured. Add the OAUTH_CLIENT_ID GitHub secret.");
+        }
+
+        String scope = "XboxLive.signin offline_access openid profile email";
+        HttpResult deviceResult = requestForm(
+                "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode",
+                encodeForm("client_id", clientId, "scope", scope)
+        );
+        if (deviceResult.status < 200 || deviceResult.status >= 300) {
+            throw new IOException("Could not request a Microsoft device code: " + deviceResult.body);
+        }
+
+        JSONObject device = new JSONObject(deviceResult.body);
+        String deviceCode = device.optString("device_code", "");
+        String userCode = device.optString("user_code", "");
+        String verificationUrl = device.optString("verification_uri", "https://microsoft.com/devicelogin");
+        if (deviceCode.isEmpty() || userCode.isEmpty()) {
+            throw new IOException("Microsoft returned an incomplete device-code response.");
+        }
+
+        Tools.runOnUiThread(() -> listener.onDeviceCodeReceived(verificationUrl, userCode));
+
+        long expiresAt = System.currentTimeMillis() + device.optLong("expires_in", 900) * 1000L;
+        int interval = Math.max(1, device.optInt("interval", 5));
+        int consecutiveFailures = 0;
+
+        while (System.currentTimeMillis() < expiresAt) {
+            if (Thread.currentThread().isInterrupted() || listener.isLoginCancelled()) {
+                throw new IOException("Microsoft sign-in was cancelled.");
+            }
+            Thread.sleep(interval * 1000L);
+
+            HttpResult tokenResult;
+            try {
+                tokenResult = requestForm(
+                        "https://login.microsoftonline.com/consumers/oauth2/v2.0/token",
+                        encodeForm(
+                                "grant_type", "urn:ietf:params:oauth:grant-type:device_code",
+                                "device_code", deviceCode,
+                                "client_id", clientId
+                        )
+                );
+            } catch (IOException networkError) {
+                consecutiveFailures++;
+                if (consecutiveFailures >= 5 || System.currentTimeMillis() + interval * 1000L >= expiresAt) {
+                    throw networkError;
+                }
+                continue;
+            }
+
+            if (tokenResult.status >= 500 || tokenResult.status == 429) {
+                consecutiveFailures++;
+                if (consecutiveFailures >= 5) {
+                    throw new IOException("Microsoft device-code polling failed repeatedly (HTTP " + tokenResult.status + ").");
+                }
+                continue;
+            }
+
+            JSONObject response;
+            try {
+                response = new JSONObject(tokenResult.body);
+            } catch (JSONException invalidResponse) {
+                throw new IOException("Microsoft returned an invalid device-code response (HTTP " + tokenResult.status + ").", invalidResponse);
+            }
+            consecutiveFailures = 0;
+            if (tokenResult.status >= 200 && tokenResult.status < 300
+                    && "Bearer".equalsIgnoreCase(response.optString("token_type"))) {
+                consecutiveFailures = 0;
+                String accessToken = response.optString("access_token", "");
+                if (accessToken.isEmpty()) throw new IOException("Microsoft returned an empty access token.");
+                msRefreshToken = response.optString("refresh_token", "");
+                if (msRefreshToken.isEmpty()) throw new IOException("Microsoft did not return a refresh token.");
+                return accessToken;
+            }
+
+            String error = response.optString("error", "");
+            if ("authorization_pending".equals(error)) {
+                continue;
+            } else if ("slow_down".equals(error)) {
+                interval += 1;
+                continue;
+            } else if ("authorization_declined".equals(error)) {
+                throw new IOException("Microsoft sign-in was declined.");
+            } else if ("expired_token".equals(error)) {
+                throw new IOException("The Microsoft sign-in code expired. Please try again.");
+            } else if ("bad_verification_code".equals(error)) {
+                throw new IOException("Microsoft rejected the device code.");
+            }
+            throw new IOException("Microsoft device-code sign-in failed: " +
+                    response.optString("error_description", error.isEmpty() ? tokenResult.body : error));
+        }
+
+        throw new IOException("The Microsoft sign-in code expired before authorization was completed.");
+    }
+
+    private static final class HttpResult {
+        final int status;
+        final String body;
+
+        HttpResult(int status, String body) {
+            this.status = status;
+            this.body = body;
+        }
+    }
+
+    private static HttpResult requestForm(String endpoint, String formData) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
+        connection.setRequestMethod("POST");
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(20000);
+        connection.setUseCaches(false);
+        connection.setDoInput(true);
+        connection.setDoOutput(true);
+        connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=utf-8");
+        connection.setRequestProperty("Accept", "application/json");
+        try {
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(formData.getBytes(StandardCharsets.UTF_8));
+            }
+            int status = connection.getResponseCode();
+            java.io.InputStream input = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            String body = input == null ? "" : Tools.read(input);
+            return new HttpResult(status, body);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static String encodeForm(String... values) throws IOException {
+        if (values.length % 2 != 0) throw new IllegalArgumentException("Form values must be key/value pairs.");
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < values.length; i += 2) {
+            if (result.length() > 0) result.append('&');
+            result.append(java.net.URLEncoder.encode(values[i], "UTF-8"));
+            result.append('=');
+            result.append(java.net.URLEncoder.encode(values[i + 1], "UTF-8"));
+        }
+        return result.toString();
     }
 
     private String acquireXBLToken(String accessToken) throws IOException, JSONException, PresentableException {
+        try {
+            return acquireXBLTokenWithTicket("d=" + accessToken);
+        } catch (Exception firstAttempt) {
+            Log.w("MicrosoftLogin", "Retrying Xbox Live authentication without the d= ticket prefix", firstAttempt);
+            return acquireXBLTokenWithTicket(accessToken);
+        }
+    }
+
+    private String acquireXBLTokenWithTicket(String ticket) throws IOException, JSONException, PresentableException {
+
         URL url = new URL(xblAuthUrl);
 
         JSONObject data = new JSONObject();
         JSONObject properties = new JSONObject();
         properties.put("AuthMethod", "RPS");
         properties.put("SiteName", "user.auth.xboxlive.com");
-        properties.put("RpsTicket", accessToken);
+        properties.put("RpsTicket", ticket);
         data.put("Properties",properties);
         data.put("RelyingParty", "http://auth.xboxlive.com");
         data.put("TokenType", "JWT");
@@ -234,8 +399,8 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
         }
 
         if(conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
-            expiresAt = System.currentTimeMillis() + 86400000;
             JSONObject jo = new JSONObject(Tools.read(conn.getInputStream()));
+            expiresAt = System.currentTimeMillis() + jo.optLong("expires_in", 86400L) * 1000L;
             conn.disconnect();
             Log.i("MicrosoftLogin", "Minecraft service authentication succeeded");
             mcToken = jo.getString("access_token");
@@ -246,7 +411,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
         }
     }
 
-    private void fetchOwnedItems(String mcAccessToken) throws IOException, PresentableException {
+    private void fetchOwnedItems(String mcAccessToken) throws IOException, JSONException, PresentableException {
         URL url = new URL(mcStoreUrl);
 
         HttpURLConnection conn = (HttpURLConnection)url.openConnection();
@@ -256,9 +421,13 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
         if(conn.getResponseCode() < 200 || conn.getResponseCode() >= 300) {
             throw CommonLoginUtils.getResponseThrowable(conn);
         }
-        // We don't need any data from this request, it just needs to happen in order for
-        // the MS servers to work properly. The data from this is practically useless
-        // as it does not indicate whether the user owns the game through Game Pass.
+        String responseBody = Tools.read(conn.getInputStream());
+        conn.disconnect();
+        JSONObject entitlements = new JSONObject(responseBody);
+        JSONArray items = entitlements.optJSONArray("items");
+        if (items == null || items.length() == 0) {
+            throw new PresentableException(new IOException("No Minecraft entitlement was returned."), R.string.mc_not_owned);
+        }
     }
 
     private void checkProfile(String mcAccessToken) throws IOException, JSONException, PresentableException {

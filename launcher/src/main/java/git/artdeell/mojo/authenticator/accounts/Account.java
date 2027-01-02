@@ -29,6 +29,10 @@ public class Account {
     public AuthType authType = AuthType.LOCAL;
     public boolean isMicrosoft = false;
     public String refreshToken = "0";
+    public String clientToken;
+    public String authServerUrl;
+    public String authServerName;
+    public String authServerUsername;
     public String xuid;
     public long expiresAt;
     private transient Bitmap mFaceCache;

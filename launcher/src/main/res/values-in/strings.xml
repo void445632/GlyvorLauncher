@@ -423,4 +423,21 @@ Kode sumber Glyvor: https://github.com/void445632/Glyvor-launcher</string>
     <string name="account_manager_security_note">Sesi akun tetap tersimpan di penyimpanan akun lokal Glyvor. Jangan bagikan file akun atau token Anda.</string>
 
     <string name="account_manager_type_auth_server">Server autentikasi lain</string>
+    <string name="account_device_code_title">Masuk dengan Microsoft</string>
+    <string name="account_device_code_message">Masukkan kode %1$s di %2$s untuk mengizinkan launcher ini. Kode sudah disalin otomatis.</string>
+    <string name="account_device_code_open">Buka halaman verifikasi</string>
+    <string name="account_device_code_copy">Salin kode</string>
+    <string name="account_device_code_copied">Kode masuk Microsoft disalin</string>
+    <string name="auth_select_server">Server autentikasi lain</string>
+    <string name="auth_server_title">Masuk dengan server autentikasi</string>
+    <string name="auth_server_url_hint">URL server Authlib-injector</string>
+    <string name="auth_server_username_hint">Email atau nama pengguna</string>
+    <string name="auth_server_password_hint">Kata sandi</string>
+    <string name="auth_server_missing_title">Informasi belum lengkap</string>
+    <string name="auth_server_missing_text">Masukkan URL server, nama pengguna, dan kata sandi.</string>
+    <string name="auth_server_choose_profile">Pilih profil Minecraft</string>
+    <string name="local_login_uuid_optional">UUID profil (opsional)</string>
+    <string name="local_login_uuid_hint">Kosongkan untuk membuat UUID offline otomatis</string>
+    <string name="local_login_bad_uuid_title">UUID tidak valid</string>
+    <string name="local_login_bad_uuid_text">Masukkan UUID 32 digit (dengan atau tanpa tanda hubung), atau kosongkan.</string>
 </resources>
