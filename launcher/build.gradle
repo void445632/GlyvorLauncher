@@ -8,12 +8,13 @@ import de.undercouch.gradle.tasks.download.Download
 
 static def getDate() { return new Date().format('yyyyMMdd') }
 
-static def getDateSeconds() {
-    if (System.getenv("GITHUB_ACTIONS") == "true") {
-        return Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER"))
-    } else {
-        return 172005
-    }
+static def getVersionCode() {
+    // Use a time-based sequence rather than GITHUB_RUN_NUMBER. The former
+    // repository already reached run 128, while this repository has its own
+    // counter. A shared clock-based sequence remains upgradeable across both.
+    // Dividing by four keeps the value below Android's versionCode ceiling
+    // for well over a century while still advancing between normal CI builds.
+    return (int) (System.currentTimeMillis() / 4000L)
 }
 
 def getVersionName = {
@@ -73,11 +74,22 @@ android {
         abortOnError false
     }
 
+    signingConfigs {
+        // Reuse the exact stable debug certificate from the previous
+        // Glyvor repository so Android recognizes these builds as updates.
+        customDebug {
+            storeFile file("debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+
     defaultConfig {
         applicationId "git.artdeell.mjlaunch"
         minSdkVersion 21
         targetSdkVersion 36
-        versionCode getDateSeconds()
+        versionCode getVersionCode()
         versionName getVersionName()
         multiDexEnabled false //important
         resValue 'string', 'curseforge_api_key', getCFApiKey()
@@ -100,6 +112,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix '.debug'
+            signingConfig signingConfigs.customDebug
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

@@ -177,6 +177,23 @@ jobs:
             cp launcher/build/outputs/apk/noruntime/debug/launcher-noruntime-debug.apk out/GlyvorLauncher-debug-noruntime.apk
           fi
 
+      - name: Verify stable APK signing identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="out/GlyvorLauncher-debug.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" verify --verbose "$APK"
+          CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK")"
+          printf '%s\\n' "$CERT_OUTPUT"
+          ACTUAL_SHA256="$(printf '%s\\n' "$CERT_OUTPUT" | awk -F': ' '/SHA-256 digest:/ {print $2; exit}' | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_SHA256="d0d0886a0d7e3486e6627f9b8011027fe3c6b0fb09424530b6d7be14f8c2cc33"
+          if [[ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]]; then
+            echo "Unexpected APK signing certificate: $ACTUAL_SHA256" >&2
+            exit 1
+          fi
+          echo "APK signature matches the legacy Glyvor debug certificate."
+
       - name: Generate checksums
         run: |
           md5sum out/GlyvorLauncher-debug.apk > out/GlyvorLauncher-debug.md5
