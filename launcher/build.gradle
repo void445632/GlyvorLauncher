@@ -14,7 +14,7 @@ static def getVersionCode() {
     // counter. A shared clock-based sequence remains upgradeable across both.
     // Dividing by four keeps the value below Android's versionCode ceiling
     // for well over a century while still advancing between normal CI builds.
-    return (int) (System.currentTimeMillis() / 4000L)
+    return Math.floorDiv(System.currentTimeMillis(), 4000L).intValue()
 }
 
 def getVersionName = {
