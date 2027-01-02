@@ -81,7 +81,14 @@ public class AccountWardrobeActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        account = Accounts.getCurrent();
+        String storageKey = getIntent().getStringExtra("account_storage_key");
+        try {
+            account = storageKey == null ? Accounts.getCurrent() : Accounts.findByStorageKey(storageKey);
+        } catch (Exception error) {
+            Toast.makeText(this, "Gagal membuka akun: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         if (account == null) {
             Toast.makeText(this, "Pilih atau tambahkan akun terlebih dahulu.", Toast.LENGTH_LONG).show();
             finish();
