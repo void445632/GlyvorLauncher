@@ -647,7 +647,7 @@ Glyvor source: https://github.com/void445632/Glyvor-launcher</string>
     <string name="account_manager_delete_message">Remove %1$s from this launcher? Its saved session will be removed from this device.</string>
     <string name="account_manager_deleted">Account removed</string>
     <string name="account_manager_switched">Active account changed to %1$s</string>
-    <string name="account_manager_security_note">Account sessions stay in Glyvor's existing local account storage. Do not share your account files or tokens.</string>
+    <string name="account_manager_security_note">Saved account sessions stay in the existing local account storage. Do not share account files or tokens.</string>
 
     <string name="account_manager_type_auth_server">Other authentication server</string>
 </resources>
