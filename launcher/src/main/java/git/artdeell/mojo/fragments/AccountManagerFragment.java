@@ -193,9 +193,7 @@ public class AccountManagerFragment extends Fragment {
             TextView delete = row.findViewById(R.id.account_manager_delete);
             TextView drag = row.findViewById(R.id.account_manager_drag);
 
-            Bitmap face = account.getSkinFace();
-            if (face != null && !face.isRecycled()) avatar.setImageBitmap(face);
-            else avatar.setImageResource(R.drawable.ic_account_avatar);
+            loadAvatarAsync(account, avatar);
             username.setText(account.username == null || account.username.isEmpty()
                     ? getString(R.string.unnamed) : account.username);
             type.setText(getAccountTypeLabel(account.authType));
@@ -218,6 +216,23 @@ public class AccountManagerFragment extends Fragment {
             row.setOnDragListener((target, event) -> handleAccountDrag(target, event, account));
             mAccountList.addView(row);
         }
+    }
+
+    private void loadAvatarAsync(Account account, ImageView target) {
+        target.setImageResource(R.drawable.ic_account_avatar);
+        String storageKey = account.getStorageKey();
+        target.setTag(storageKey);
+        GlyvorApplication.sExecutorService.execute(() -> {
+            Bitmap face = account.getSkinFace();
+            Activity activity = getActivity();
+            if (activity == null || face == null || face.isRecycled()) return;
+            activity.runOnUiThread(() -> {
+                if (!isAdded() || !face.isRecycled()
+                        && storageKey != null && storageKey.equals(target.getTag())) {
+                    if (!face.isRecycled()) target.setImageBitmap(face);
+                }
+            });
+        });
     }
 
     private boolean handleAccountDrag(View target, DragEvent event, Account targetAccount) {
