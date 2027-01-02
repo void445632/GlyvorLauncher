@@ -130,7 +130,7 @@ def main() -> int:
         )
         require(
             "public void accountError(String message)" in bridge_text
-            and "public void firstFrame() {\\n        StartupRecovery.shown(this);\\n        showFirstFrame();\\n    }" in bridge_text,
+            and "public void firstFrame() {\n        StartupRecovery.shown(this);\n        showFirstFrame();\n    }" in bridge_text,
             "Generated StarlingActivity account-error patch must preserve the complete first-frame callback",
         )
         require(
